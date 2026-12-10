@@ -1,0 +1,23 @@
+body {
+    background-color: #f4f8f6;
+    color: #172e28;
+}
+
+.clinic-hero {
+    background-color: #154b3f;
+    color: #fff;
+}
+
+.clinic-hero h1,
+.clinic-hero p {
+    max-width: 36rem;
+}
+
+.service-card {
+    background-color: #fff;
+    border: 1px solid #d6e4dc;
+}
+
+.service-card p {
+    color: #496358;
+}
