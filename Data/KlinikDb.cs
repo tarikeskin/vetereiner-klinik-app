@@ -14,10 +14,16 @@ public sealed class KlinikDb(DbContextOptions<KlinikDb> options) : IdentityDbCon
     public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
     public DbSet<AsiKaydi> AsiKayitlari => Set<AsiKaydi>();
     public DbSet<Randevu> Randevular => Set<Randevu>();
+    public DbSet<ZiyaretPlani> ZiyaretPlanlari => Set<ZiyaretPlani>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<ZiyaretPlani>().HasKey(plan => plan.UyeId);
+        builder.Entity<ZiyaretPlani>().HasOne<IdentityUser>().WithOne()
+            .HasForeignKey<ZiyaretPlani>(plan => plan.UyeId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ZiyaretPlani>().HasOne<Hizmet>().WithMany()
+            .HasForeignKey(plan => plan.HizmetId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<Veteriner>().HasOne<IdentityUser>().WithOne()
             .HasForeignKey<Veteriner>(hekim => hekim.KullaniciId).OnDelete(DeleteBehavior.SetNull);
         builder.Entity<Randevu>().HasOne(r => r.EvcilHayvan).WithMany()

@@ -1,10 +1,12 @@
-@model IReadOnlyList<Hizmet>
+@using System.Globalization
+@using VeterinerKlinigi.Services
+@model AnaSayfaModeli
 @{ ViewData["Title"] = "Ana sayfa"; }
 <section class="hero">
     <div class="intro">
         <h1>Minik patiler,<br><em>büyük özen.</em></h1>
         <p>Kliniğin bakım hizmetlerini keşfet, dostunun bir sonraki ziyaretini planla.</p>
-        @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Üye"))
+        @if (User.IsInRole("Üye"))
         {
             <a class="action" asp-controller="Randevular" asp-action="Duzenle">Randevu al <span aria-hidden="true">↗</span></a>
         }
@@ -12,7 +14,7 @@
         {
             <a class="action" href="#hizmetler">Hizmetleri keşfet <span aria-hidden="true">↘</span></a>
         }
-        <a class="schedule-link" asp-controller="Program" asp-action="Saatler">Çalışma saatleri</a>
+        <a class="schedule-link" asp-controller="CalismaSaatleri" asp-action="Index">Çalışma saatleri</a>
     </div>
     <div class="poster" role="img" aria-label="Kayısı renkli bir güneşin önünde krem tüylü bir kedi illüstrasyonu">
         <div class="sun"></div><div class="orbit"></div><b class="spark s1">✦</b><b class="spark s2">✦</b>
@@ -22,8 +24,8 @@
 <section id="hizmetler" class="section">
     <h2>Klinik hizmetleri</h2>
     <div class="cards">
-    @if (Model.Count == 0) { <p>Henüz hizmet tanımlanmadı.</p> }
-    @foreach (var h in Model)
+    @if (Model.Hizmetler.Count == 0) { <p>Henüz hizmet tanımlanmadı.</p> }
+    @foreach (var h in Model.Hizmetler)
     {
         <a class="service tone-@h.Id" asp-controller="Hizmetler" asp-action="Detay" asp-route-id="@h.Id">
             <div class="cardtop"><span class="glyph" aria-hidden="true">@(h.Id == 1 ? "✚" : h.Id == 2 ? "✳" : "✦")</span><small>@h.SureDakika dk</small></div>
@@ -32,16 +34,57 @@
     }
     </div>
 </section>
-<section id="plan" class="planner section">
-    <div><h2>Ziyaret planım</h2><p>Kendine bir ziyaret hatırlatması hazırla. Planın bu tarayıcıda saklanır.</p></div>
-    <noscript>Plan oluşturmak için JavaScript’i etkinleştir.</noscript>
-    @if (Model.Count > 0) {
-    <form id="plan-form" hidden>
-        <label>Hizmet<select name="service">@foreach(var h in Model){<option value="@h.Id" data-duration="@h.SureDakika" data-price="@h.Ucret.ToString("N0")">@h.Ad</option>}</select></label>
-        <output id="estimate"></output>
-        <label>Planlanan tarih<input name="date" type="date" required></label>
-        <button class="action">Planı kaydet <span aria-hidden="true">↗</span></button>
-        <p role="status" id="saved"></p><button id="remove-plan" type="button" hidden>Planı kaldır</button>
-    </form>
-    } else { <p>Hizmetler eklendiğinde ziyaret planı oluşturabilirsin.</p> }
-</section>
+@if (User.IsInRole("Üye"))
+{
+    var plan = Model.Plan;
+    var planliHizmet = Model.Hizmetler.FirstOrDefault(h => h.Id == plan?.HizmetId);
+    var seciliHizmet = Model.Hizmetler.FirstOrDefault(h => h.Id == Model.SeciliHizmetId)
+        ?? planliHizmet ?? Model.Hizmetler.FirstOrDefault();
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+    var enErkenTarih = CalismaTakvimi.Bugun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var planTarihi = Model.PlanTarihi?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    <section id="plan" class="planner section" aria-labelledby="plan-baslik">
+        <div>
+            <h2 id="plan-baslik">Ziyaret planım</h2>
+            <p>Kişisel ziyaret hatırlatman üye hesabında saklanır.</p>
+            @if (plan != null && planliHizmet != null)
+            {
+                <p id="saved">
+                    <strong>Kayıtlı planın</strong><br>
+                    @planliHizmet.Ad · <time datetime="@plan.Tarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@plan.Tarih.ToString("dd.MM.yyyy", turkce)</time>
+                </p>
+                <form asp-action="PlanSil" asp-fragment="plan" method="post">
+                    <button id="remove-plan" type="submit">Planı kaldır</button>
+                </form>
+            }
+        </div>
+        @if (seciliHizmet != null)
+        {
+            <form id="plan-form" asp-action="PlanKaydet" asp-fragment="plan" method="post">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div asp-validation-summary="ModelOnly" class="plan-hata" role="alert"></div>
+                }
+                <label>Hizmet
+                    <select id="plan-hizmet" name="hizmetId" required>
+                        @foreach (var hizmet in Model.Hizmetler)
+                        {
+                            <option value="@hizmet.Id" selected="@(hizmet.Id == seciliHizmet.Id)"
+                                    data-duration="@hizmet.SureDakika" data-price="@hizmet.Ucret.ToString("C", turkce)">@hizmet.Ad</option>
+                        }
+                    </select>
+                </label>
+                <output id="estimate" for="plan-hizmet">@seciliHizmet.SureDakika dakika · Örnek ücret @seciliHizmet.Ucret.ToString("C", turkce)</output>
+                <label>Planlanan tarih
+                    <input name="tarih" type="date" value="@planTarihi" min="@enErkenTarih" required>
+                </label>
+                <button class="action" type="submit">Planı kaydet <span aria-hidden="true">↗</span></button>
+            </form>
+        }
+        else
+        {
+            <p>Hizmetler eklendiğinde ziyaret planı oluşturabilirsin.</p>
+        }
+    </section>
+}

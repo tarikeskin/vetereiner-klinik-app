@@ -13,6 +13,16 @@ a{color:inherit;text-decoration:none}a:hover{color:var(--purple)}
 .planner{background:#39443e;color:#ede9df;border-radius:26px;padding:clamp(24px,4vw,52px);display:grid;grid-template-columns:1fr 1fr;gap:8%}.planner p{max-width:390px;color:#d6dbcf}.planner label{display:grid;gap:6px;font-weight:650}.planner input,.planner select{width:100%;border-radius:10px;padding:10px;border:1px solid #a7b29f;background:#dce0d4;color:var(--ink)}.planner form{display:grid;gap:14px}.planner .action{background:#cec1d3;color:var(--ink)}#saved:empty{display:none}#saved{margin:0}#remove-plan{color:#ede9df;background:none;border:0;text-decoration:underline;justify-self:start}.service-card{margin:32px 0}.service-card a{text-decoration:underline}.service-card .action{text-decoration:none}
 [hidden]{display:none!important}:focus-visible{outline:3px solid #44394d;outline-offset:4px}
 .planner :focus-visible{outline-color:#e3cfab}
+.planner .plan-hata {
+    background: #ead5ce;
+    color: #722b29;
+    padding: .6rem .8rem;
+    border-radius: 10px;
+}
+.planner .plan-hata ul {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
 @media(max-width:700px){nav{gap:10px;min-height:64px}.navlink{display:none}.navplan{font-size:.88rem}.hero,.planner,.cards{grid-template-columns:1fr}.poster{min-height:210px}.cat{transform:translateX(-50%) scale(.8) rotate(-6deg);transform-origin:bottom}.sun{width:215px}.orbit{width:300px}.intro{padding-bottom:14px}.section{margin:32px 0}.planner{gap:18px}.service h3{margin-top:16px}}
 @media(prefers-reduced-motion:reduce){.service{transition:none}}
 

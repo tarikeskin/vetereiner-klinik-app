@@ -469,6 +469,24 @@ namespace VeterinerKlinigi.Data.Migrations
                     b.ToTable("Veterinerler");
                 });
 
+            modelBuilder.Entity("VeterinerKlinigi.Models.ZiyaretPlani", b =>
+                {
+                    b.Property<string>("UyeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("HizmetId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Tarih")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UyeId");
+
+                    b.HasIndex("HizmetId");
+
+                    b.ToTable("ZiyaretPlanlari");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -590,6 +608,21 @@ namespace VeterinerKlinigi.Data.Migrations
                         .WithOne()
                         .HasForeignKey("VeterinerKlinigi.Models.Veteriner", "KullaniciId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("VeterinerKlinigi.Models.ZiyaretPlani", b =>
+                {
+                    b.HasOne("VeterinerKlinigi.Models.Hizmet", null)
+                        .WithMany()
+                        .HasForeignKey("HizmetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithOne()
+                        .HasForeignKey("VeterinerKlinigi.Models.ZiyaretPlani", "UyeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("VeterinerKlinigi.Models.EvcilHayvan", b =>

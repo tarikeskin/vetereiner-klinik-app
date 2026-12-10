@@ -13,7 +13,7 @@
 <h2>Hekim ve hizmet saatleri</h2>
 @if (Model.Hizmetler.Count > 0)
 {
-    <form method="get" asp-action="Saatler" class="schedule-row">
+    <form method="get" asp-action="Index" class="schedule-row">
         <label>Hizmet<select name="hizmetId">@foreach (var h in Model.Hizmetler) { <option value="@h.Id" selected="@(Model.HizmetId == h.Id)">@h.Ad (@h.SureDakika dk)</option> }</select></label>
         <label>Tarih<input name="tarih" type="date" required min="@CalismaTakvimi.Bugun.ToString("yyyy-MM-dd")" value="@Model.Tarih.ToString("yyyy-MM-dd")"></label>
         <button class="action">Saatleri göster</button>

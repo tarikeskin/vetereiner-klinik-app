@@ -116,18 +116,6 @@ public class ProgramController(KlinikDb db, CalismaTakvimi takvim, UserManager<I
         return Geri();
     }
 
-    [AllowAnonymous, HttpGet]
-    public async Task<IActionResult> Saatler(int? hizmetId, DateOnly? tarih)
-    {
-        if (!ModelState.IsValid) return BadRequest("Hizmet veya tarih geçersiz.");
-        var hizmetler = await db.Hizmetler.AsNoTracking().OrderBy(h => h.Id).ToListAsync();
-        var hizmet = hizmetId.HasValue ? hizmetler.Find(h => h.Id == hizmetId) : hizmetler.FirstOrDefault();
-        if (hizmetId.HasValue && hizmet == null) return NotFound();
-        var gun = tarih ?? CalismaTakvimi.Bugun;
-        return View(new SaatSorgusu(await db.KlinikGunleri.ToListAsync(), hizmetler, hizmet?.Id,
-            gun, hizmet == null ? [] : await takvim.UygunSaatler(hizmet, gun)));
-    }
-
     private IActionResult Geri(string? hata = null)
     {
         TempData["ProgramMesaji"] = hata ?? "Değişiklik kaydedildi.";

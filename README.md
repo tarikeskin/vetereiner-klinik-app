@@ -4,7 +4,7 @@
 - Ders grubu — Eklenecek
 - GitHub deposu — [vetereiner-klinik-app](https://github.com/tarikeskin/vetereiner-klinik-app)
 
-Pati Randevu, klinik hizmetlerini ve hekimlerin çalışma saatlerini gösterir. Üyeler evcil hayvanlarını kaydedebilir, aşı geçmişlerini izleyebilir ve uygun saatlere randevu alabilir. Yönetim paneli hizmetleri, hekim programlarını, aşı kayıtlarını ve randevu taleplerini yönetir. Hesaplar ve klinik kayıtları SQLite'ta saklanır. Ana sayfadaki kişisel ziyaret planı tarayıcıda tutulur.
+Pati Randevu, klinik hizmetlerini ve hekimlerin çalışma saatlerini gösterir. Üyeler evcil hayvanlarını kaydedebilir, aşı geçmişlerini izleyebilir ve uygun saatlere randevu alabilir. Yönetim paneli hizmetleri, hekim programlarını, aşı kayıtlarını ve randevu taleplerini yönetir. Hesaplar ve klinik kayıtları SQLite'ta saklanır.
 
 ## Yerelde çalıştırma
 
@@ -15,7 +15,7 @@ dotnet restore
 dotnet run --launch-profile http
 ```
 
-[Uygulamayı açın](http://localhost:5192). İlk açılışta EF Core migration çalışır, klinik.db oluşur ve üç örnek hizmet eklenir. Giriş yap bağlantısından yeni bir üye hesabı oluşturabilirsiniz.
+[Uygulamayı açın](http://localhost:5192). İlk açılışta EF Core migration çalışır, klinik.db oluşur ve üç örnek hizmet eklenir. Giriş ekranından e-posta ve parolanızla oturum açın veya **Yeni hesap oluştur** bağlantısıyla üye olun. Oturum açınca rolünüze ait panel açılır.
 
 ### Ders sunumu için yönetici hesabı
 
@@ -36,6 +36,8 @@ erDiagram
     AspNetUsers ||--o{ AspNetUserRoles : alir
     AspNetRoles ||--o{ AspNetUserRoles : kapsar
     AspNetUsers ||--o{ EvcilHayvanlar : kaydeder
+    AspNetUsers ||--o| ZiyaretPlanlari : saklar
+    Hizmetler ||--o{ ZiyaretPlanlari : secilir
     EvcilHayvanlar ||--o{ AsiKayitlari : icerir
     AspNetUsers o|--o| Veterinerler : hekim_hesabi
     Veterinerler ||--o{ HizmetSaatleri : gorev_alir
@@ -88,7 +90,7 @@ Identity kullanıcıları, parolaların özetlerini ve rol üyeliklerini yöneti
 
 ## REST API
 
-`GET /api/hizmetler` kayıtlı hizmetlerin DTO listesini döndürür. İsteğe bağlı `enFazlaDakika` parametresi süreyi LINQ ile veritabanında filtreler. Kabul edilen aralık 1–1440 dakikadır. Geçersiz parametre HTTP 400, boş sonuç HTTP 200 ve boş liste döndürür.
+`GET /api/hizmetler`, oturum açmış kullanıcıya kayıtlı hizmetlerin DTO listesini döndürür. İsteğe bağlı `enFazlaDakika` parametresi süreyi LINQ ile veritabanında filtreler. Kabul edilen aralık 1–1440 dakikadır. Geçersiz parametre HTTP 400, boş sonuç HTTP 200 ve boş liste döndürür.
 
 Örnek istek — `GET /api/hizmetler?enFazlaDakika=20`
 
@@ -111,6 +113,8 @@ Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, 
 - **Yönetim → Aşı kayıtlarını yönet** ekranında Admin, hayvanı sahibinin e-postasıyla birlikte bulup aşı kaydı ekleyebilir, düzenleyebilir veya silebilir. Üye kendi hayvanının aşı kayıtlarını görüntüleyebilir. Hayvan işlemlerinin tamamında oturumdaki üyenin sahipliği veritabanında denetlenir.
 
 ## Randevu ve onay
+
+**Ziyaret planım** kartı üyenin hesabına bağlı kişisel hatırlatmayı gösterir. Klinik randevusu almak için **Randevularım → Randevu al** ekranından talep gönderilir.
 
 1. Yönetici, **Klinik saatleri ve hekim programlarını yönet** ekranında hekimi ve hizmet saatlerini tanımlar. **Veteriner hesabı oluştur** seçeneğiyle hekime giriş hesabı açar.
 2. Üye, **Randevularım → Randevu al** ekranında kendi evcil hayvanını, hizmeti ve tarihi seçer. **Saatleri göster** düğmesinden sonra hekimi ve uygun başlangıç saatini seçip talebi gönderir.
