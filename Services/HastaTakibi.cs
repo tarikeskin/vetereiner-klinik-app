@@ -1,0 +1,31 @@
+using System.Globalization;
+using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Models;
+
+namespace VeterinerKlinigi.Services;
+
+public sealed class HastaTakibi(KlinikDb db)
+{
+    private static readonly StringComparer AsiAdiKarsilastirici =
+        StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
+
+    public IQueryable<EvcilHayvan> SahibeAit(string? sahipId) =>
+        db.EvcilHayvanlar.Where(hayvan => hayvan.SahipId == sahipId);
+
+    public static AsiTakvimi TakvimHazirla(IEnumerable<AsiKaydi> kayitlar)
+    {
+        var gecmis = kayitlar
+            .OrderByDescending(kayit => kayit.UygulamaTarihi)
+            .ThenByDescending(kayit => kayit.Id)
+            .ToList();
+
+        var sonrakiDozlar = gecmis
+            .GroupBy(kayit => kayit.Ad, AsiAdiKarsilastirici)
+            .Select(grup => grup.First())
+            .Where(kayit => kayit.SonrakiDozTarihi.HasValue)
+            .OrderBy(kayit => kayit.SonrakiDozTarihi)
+            .ToList();
+
+        return new AsiTakvimi(gecmis, sonrakiDozlar, CalismaTakvimi.Bugun);
+    }
+}

@@ -1,0 +1,20 @@
+@model HastaDetayi
+@{ ViewData["Title"] = Model.Hayvan.Ad + " · Aşı kayıtları"; }
+
+<section class="section patient-area" aria-labelledby="hasta-baslik">
+    <a asp-action="Index">← Aşı kayıtları</a>
+    <div class="patient-header">
+        <div>
+            <h1 id="hasta-baslik">@Model.Hayvan.Ad</h1>
+            <p>@Model.Hayvan.Tur · @Model.Hayvan.Irk · @Model.SahipEposta</p>
+        </div>
+        <a class="action" asp-action="Duzenle" asp-route-hayvanId="@Model.Hayvan.Id">Aşı kaydı ekle <span aria-hidden="true">+</span></a>
+    </div>
+
+    @if (TempData["HastaMesaji"] is string mesaj)
+    {
+        <p class="notice" role="status">@mesaj</p>
+    }
+
+    <partial name="_AsiTakvimi" model="@(new AsiTakvimiPaneli(Model.Takvim, Duzenlenebilir: true))" />
+</section>

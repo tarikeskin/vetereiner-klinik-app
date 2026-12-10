@@ -1,29 +1,51 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Services;
+
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
 builder.Services.AddControllersWithViews();
-
+builder.Services.AddDbContext<KlinikDb>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Klinik") ?? "Data Source=klinik.db"));
+builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 8;
+}).AddEntityFrameworkStores<KlinikDb>();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+builder.Services.AddScoped<HizmetKatalogu>();
+builder.Services.AddScoped<CalismaTakvimi>();
+builder.Services.AddScoped<HastaTakibi>();
+builder.Services.AddScoped<RandevuIslemleri>();
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<KlinikDb>();
+    await db.Database.MigrateAsync();
+    await using var transaction = await db.Database.BeginTransactionAsync();
+    await HesapKurulumu.Baslat(scope.ServiceProvider, builder.Configuration["Admin:Email"],
+        app.Environment.IsDevelopment() ? builder.Configuration["Admin:Parola"] : null);
+    await transaction.CommitAsync();
+}
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
-
 app.UseHttpsRedirection();
 app.UseRouting();
-
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapStaticAssets();
-
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
-
+app.MapControllers();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
 app.Run();

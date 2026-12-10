@@ -1,0 +1,17 @@
+@using System.Globalization
+@model Randevu
+@{ var turkce = CultureInfo.GetCultureInfo("tr-TR"); }
+
+<dl class="patient-facts patient-panel randevu-bilgi">
+    <div><dt>Hizmet</dt><dd>@Model.Hizmet.Ad</dd></div>
+    <div><dt>Veteriner</dt><dd>@Model.Veteriner.Ad</dd></div>
+    <div>
+        <dt>Tarih ve saat</dt>
+        <dd>
+            <time datetime="@Model.Baslangic.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture)">@Model.Baslangic.ToString("d MMMM yyyy", turkce)</time>
+            <span class="randevu-zaman">@Model.Baslangic.ToString("HH:mm")–@Model.Bitis.ToString("HH:mm")</span>
+        </dd>
+    </div>
+    <div><dt>Süre</dt><dd>@Model.SureDakika dakika</dd></div>
+    <div><dt>Ücret</dt><dd>@Model.Ucret.ToString("C", turkce)</dd></div>
+</dl>

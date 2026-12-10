@@ -1,0 +1,28 @@
+@using System.Globalization
+@model Hizmet
+
+@{
+    ViewData["Title"] = Model.Ad;
+}
+
+<article class="service-card rounded-4 p-4 p-lg-5">
+    <h1 class="h2">@Model.Ad</h1>
+    <p>@Model.Aciklama</p>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-4">Süre</dt>
+        <dd class="col-sm-8">@Model.SureDakika dakika</dd>
+        <dt class="col-sm-4">Örnek ücret</dt>
+        <dd class="col-sm-8">@Model.Ucret.ToString("C", CultureInfo.GetCultureInfo("tr-TR"))</dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+        @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Üye"))
+        {
+            <a class="action" asp-controller="Randevular" asp-action="Duzenle" asp-route-hizmetId="@Model.Id">Randevu al ↗</a>
+        }
+        <a asp-controller="Home" asp-action="Index" asp-route-hizmet="@Model.Id" asp-fragment="plan">Ziyaret planla</a>
+        <a asp-controller="Program" asp-action="Saatler" asp-route-hizmetId="@Model.Id">Hekim ve hizmet saatlerini gör</a>
+        <a asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Tüm hizmetler</a>
+    </div>
+</article>

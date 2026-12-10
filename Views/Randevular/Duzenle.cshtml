@@ -1,0 +1,104 @@
+@using System.Globalization
+@using VeterinerKlinigi.Services
+@model RandevuFormSayfasi
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Randevuyu düzenle" : "Randevu al";
+    var hayvan = Model.Hayvanlar.FirstOrDefault(h => h.Id == Model.EvcilHayvanId);
+    var hizmet = Model.Hizmetler.FirstOrDefault(h => h.Id == Model.HizmetId);
+    var tarih = Model.Tarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<section class="section patient-area" aria-labelledby="randevu-form-baslik">
+    <a asp-action="Index">← Randevularım</a>
+    <div class="patient-header">
+        <h1 id="randevu-form-baslik">@ViewData["Title"]</h1>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="randevu-hata" role="alert"></div>
+    }
+
+    @if (Model.Hayvanlar.Count == 0)
+    {
+        <div class="patient-panel">
+            <p>Randevu almak için bir evcil hayvan kaydet.</p>
+            <a class="action" asp-controller="EvcilHayvanlar" asp-action="Duzenle">Evcil hayvan ekle</a>
+        </div>
+    }
+    else if (Model.Hizmetler.Count == 0)
+    {
+        <p class="patient-panel">Henüz randevuya açık hizmet yok.</p>
+    }
+    else
+    {
+        <form asp-action="Duzenle" asp-route-id="@Model.Id" method="get" class="schedule-row randevu-filtre">
+            <label>Evcil hayvan
+                <select name="evcilHayvanId" required>
+                    <option value="" selected="@(hayvan == null)" disabled>Evcil hayvan seç</option>
+                    @foreach (var kayit in Model.Hayvanlar)
+                    {
+                        <option value="@kayit.Id" selected="@(kayit.Id == Model.EvcilHayvanId)">@kayit.Ad</option>
+                    }
+                </select>
+            </label>
+            <label>Hizmet
+                <select name="hizmetId" required>
+                    <option value="" selected="@(hizmet == null)" disabled>Hizmet seç</option>
+                    @foreach (var kayit in Model.Hizmetler)
+                    {
+                        <option value="@kayit.Id" selected="@(kayit.Id == Model.HizmetId)">@kayit.Ad (@kayit.SureDakika dk)</option>
+                    }
+                </select>
+            </label>
+            <label>Tarih
+                <input name="tarih" type="date" value="@tarih" min="@CalismaTakvimi.Bugun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required>
+            </label>
+            <button class="action" type="submit">Saatleri göster</button>
+        </form>
+
+        @if (hayvan != null && hizmet != null)
+        {
+            <section class="randevu-saatler" aria-labelledby="randevu-saat-baslik">
+                <h2 id="randevu-saat-baslik">Hekim ve saat seç</h2>
+                <div class="randevu-secim-ozeti">
+                    <p><strong>@hayvan.Ad</strong> · @hizmet.Ad · <time datetime="@tarih">@Model.Tarih.ToString("d MMMM yyyy", turkce)</time></p>
+                    <p>@hizmet.SureDakika dakika · @hizmet.Ucret.ToString("C", turkce)</p>
+                </div>
+                @if (Model.Hekimler.Count == 0)
+                {
+                    <p class="patient-panel">Bu seçim için uygun saat bulunamadı. Başka bir tarih veya hizmet seçip saatleri yeniden göster.</p>
+                }
+                else
+                {
+                    <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+                        <input type="hidden" name="evcilHayvanId" value="@hayvan.Id">
+                        <input type="hidden" name="hizmetId" value="@hizmet.Id">
+                        <input type="hidden" name="tarih" value="@tarih">
+
+                        @foreach (var hekim in Model.Hekimler)
+                        {
+                            <fieldset class="randevu-hekim">
+                                <legend>@hekim.Ad</legend>
+                                <p>@hekim.Uzmanlik</p>
+                                <div class="randevu-slotlar">
+                                    @foreach (var saat in hekim.Saatler)
+                                    {
+                                        var slot = $"{hekim.VeterinerId}|{saat}";
+                                        <label class="randevu-slot">
+                                            <input type="radio" name="slot" value="@slot" checked="@(slot == Model.SeciliSaat)" required>
+                                            <span>@saat <span class="visually-hidden">· @hekim.Ad</span></span>
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
+
+                        <button class="action" type="submit">@(Model.Id.HasValue ? "Değişiklikleri kaydet" : "Randevu talebi gönder")</button>
+                    </form>
+                }
+            </section>
+        }
+    }
+</section>

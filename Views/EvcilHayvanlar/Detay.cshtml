@@ -1,0 +1,36 @@
+@using System.Globalization
+@model HastaDetayi
+@{
+    ViewData["Title"] = Model.Hayvan.Ad;
+    var hayvan = Model.Hayvan;
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<section class="section patient-area" aria-labelledby="hayvan-baslik">
+    <a asp-action="Index">← Evcil hayvanlarım</a>
+    <div class="patient-header">
+        <h1 id="hayvan-baslik">@hayvan.Ad</h1>
+        <div class="patient-actions">
+            <a asp-controller="Randevular" asp-action="Duzenle" asp-route-evcilHayvanId="@hayvan.Id">Randevu al</a>
+            <a class="action" asp-action="Duzenle" asp-route-id="@hayvan.Id">Bilgileri düzenle</a>
+            <a asp-action="Sil" asp-route-id="@hayvan.Id">Kaydı sil</a>
+        </div>
+    </div>
+
+    @if (TempData["HastaMesaji"] is string mesaj)
+    {
+        <p class="notice" role="status">@mesaj</p>
+    }
+
+    <dl class="patient-facts patient-panel">
+        <div><dt>Tür</dt><dd>@hayvan.Tur</dd></div>
+        <div><dt>Irk</dt><dd>@hayvan.Irk</dd></div>
+        <div>
+            <dt>Doğum tarihi</dt>
+            <dd><time datetime="@hayvan.DogumTarihi.ToString("yyyy-MM-dd")">@hayvan.DogumTarihi.ToString("dd.MM.yyyy")</time></dd>
+        </div>
+        <div><dt>Ağırlık</dt><dd>@hayvan.Kilo.ToString(turkce) kg</dd></div>
+    </dl>
+
+    <partial name="_AsiTakvimi" model="@(new AsiTakvimiPaneli(Model.Takvim))" />
+</section>

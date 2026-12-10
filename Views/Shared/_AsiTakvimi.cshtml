@@ -1,0 +1,87 @@
+@model AsiTakvimiPaneli
+
+<section class="patient-panel patient-calendar" aria-labelledby="sonraki-doz-baslik">
+    <h2 id="sonraki-doz-baslik">Sonraki dozlar</h2>
+    @if (Model.Takvim.SonrakiDozlar.Count == 0)
+    {
+        <p>Planlanmış doz tarihi bulunmuyor.</p>
+    }
+    else
+    {
+        <ul class="dose-list">
+            @foreach (var kayit in Model.Takvim.SonrakiDozlar)
+            {
+                var tarih = kayit.SonrakiDozTarihi!.Value;
+                <li>
+                    <strong>@kayit.Ad</strong>
+                    <time datetime="@tarih.ToString("yyyy-MM-dd")">@tarih.ToString("dd.MM.yyyy")</time>
+                    @if (tarih == Model.Takvim.Bugun)
+                    {
+                        <span class="dose-state">Bugün</span>
+                    }
+                    else if (tarih < Model.Takvim.Bugun)
+                    {
+                        <span class="dose-state">Tarihi geçti</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="patient-panel patient-calendar" aria-labelledby="asi-gecmisi-baslik">
+    <h2 id="asi-gecmisi-baslik">Aşı geçmişi</h2>
+    @if (Model.Takvim.Gecmis.Count == 0)
+    {
+        <p>Henüz aşı kaydı yok.</p>
+    }
+    else
+    {
+        <div class="record-scroll" role="region" aria-labelledby="asi-gecmisi-baslik" tabindex="0">
+            <table class="record-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Aşı</th>
+                        <th scope="col">Uygulama tarihi</th>
+                        <th scope="col">Sonraki doz</th>
+                        @if (Model.Duzenlenebilir)
+                        {
+                            <th scope="col">İşlemler</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var kayit in Model.Takvim.Gecmis)
+                    {
+                        <tr>
+                            <th scope="row">@kayit.Ad</th>
+                            <td><time datetime="@kayit.UygulamaTarihi.ToString("yyyy-MM-dd")">@kayit.UygulamaTarihi.ToString("dd.MM.yyyy")</time></td>
+                            <td>
+                                @if (kayit.SonrakiDozTarihi is DateOnly tarih)
+                                {
+                                    <time datetime="@tarih.ToString("yyyy-MM-dd")">@tarih.ToString("dd.MM.yyyy")</time>
+                                }
+                                else
+                                {
+                                    @:Belirtilmedi
+                                }
+                            </td>
+                            @if (Model.Duzenlenebilir)
+                            {
+                                <td>
+                                    <div class="patient-actions">
+                                        <a asp-controller="AsiYonetimi" asp-action="Duzenle" asp-route-hayvanId="@kayit.EvcilHayvanId" asp-route-id="@kayit.Id">Düzenle</a>
+                                        <form asp-controller="AsiYonetimi" asp-action="Sil" asp-route-hayvanId="@kayit.EvcilHayvanId" asp-route-id="@kayit.Id"
+                                              method="post" onsubmit="return confirm('Bu aşı kaydı silinsin mi?')">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Sil</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

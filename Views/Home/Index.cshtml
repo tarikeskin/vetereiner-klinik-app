@@ -1,33 +1,47 @@
-@{
-    ViewData["Title"] = "Ana sayfa";
-}
-
-<section class="clinic-hero rounded-4 px-4 px-lg-5 py-5">
-    <h1 class="display-5 fw-semibold">Veteriner randevusu ve aşı takibi</h1>
-    <p class="lead mb-4">Evcil hayvanınızın veteriner ziyaretleri, muayene notları ve aşı takvimi bir arada.</p>
-    <a class="btn btn-light" href="#hizmetler">Klinik hizmetleri</a>
-</section>
-
-<section class="py-5" id="hizmetler" aria-labelledby="hizmetler-baslik">
-    <h2 class="h3 mb-4" id="hizmetler-baslik">Klinik hizmetleri</h2>
-    <div class="row row-cols-1 row-cols-md-3 g-3">
-        <div class="col">
-            <article class="service-card rounded-4 p-4 h-100">
-                <h3 class="h5">Genel muayene</h3>
-                <p class="mb-0">Veteriner hekimle düzenli sağlık kontrolü.</p>
-            </article>
-        </div>
-        <div class="col">
-            <article class="service-card rounded-4 p-4 h-100">
-                <h3 class="h5">Aşı</h3>
-                <p class="mb-0">Aşı uygulaması ve sonraki dozun planlanması.</p>
-            </article>
-        </div>
-        <div class="col">
-            <article class="service-card rounded-4 p-4 h-100">
-                <h3 class="h5">Diş temizliği</h3>
-                <p class="mb-0">Ağız ve diş sağlığına yönelik bakım.</p>
-            </article>
-        </div>
+@model IReadOnlyList<Hizmet>
+@{ ViewData["Title"] = "Ana sayfa"; }
+<section class="hero">
+    <div class="intro">
+        <h1>Minik patiler,<br><em>büyük özen.</em></h1>
+        <p>Kliniğin bakım hizmetlerini keşfet, dostunun bir sonraki ziyaretini planla.</p>
+        @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Üye"))
+        {
+            <a class="action" asp-controller="Randevular" asp-action="Duzenle">Randevu al <span aria-hidden="true">↗</span></a>
+        }
+        else
+        {
+            <a class="action" href="#hizmetler">Hizmetleri keşfet <span aria-hidden="true">↘</span></a>
+        }
+        <a class="schedule-link" asp-controller="Program" asp-action="Saatler">Çalışma saatleri</a>
     </div>
+    <div class="poster" role="img" aria-label="Kayısı renkli bir güneşin önünde krem tüylü bir kedi illüstrasyonu">
+        <div class="sun"></div><div class="orbit"></div><b class="spark s1">✦</b><b class="spark s2">✦</b>
+        <div class="cat"><i class="ear left"></i><i class="ear right"></i><i class="catbody"></i><div class="head"><i class="eye left"></i><i class="eye right"></i><i class="nose"></i><i class="whisk left"></i><i class="whisk right"></i></div><i class="collar"></i></div>
+    </div>
+</section>
+<section id="hizmetler" class="section">
+    <h2>Klinik hizmetleri</h2>
+    <div class="cards">
+    @if (Model.Count == 0) { <p>Henüz hizmet tanımlanmadı.</p> }
+    @foreach (var h in Model)
+    {
+        <a class="service tone-@h.Id" asp-controller="Hizmetler" asp-action="Detay" asp-route-id="@h.Id">
+            <div class="cardtop"><span class="glyph" aria-hidden="true">@(h.Id == 1 ? "✚" : h.Id == 2 ? "✳" : "✦")</span><small>@h.SureDakika dk</small></div>
+            <h3>@h.Ad <span aria-hidden="true">↗</span></h3><p>@h.Aciklama</p>
+        </a>
+    }
+    </div>
+</section>
+<section id="plan" class="planner section">
+    <div><h2>Ziyaret planım</h2><p>Kendine bir ziyaret hatırlatması hazırla. Planın bu tarayıcıda saklanır.</p></div>
+    <noscript>Plan oluşturmak için JavaScript’i etkinleştir.</noscript>
+    @if (Model.Count > 0) {
+    <form id="plan-form" hidden>
+        <label>Hizmet<select name="service">@foreach(var h in Model){<option value="@h.Id" data-duration="@h.SureDakika" data-price="@h.Ucret.ToString("N0")">@h.Ad</option>}</select></label>
+        <output id="estimate"></output>
+        <label>Planlanan tarih<input name="date" type="date" required></label>
+        <button class="action">Planı kaydet <span aria-hidden="true">↗</span></button>
+        <p role="status" id="saved"></p><button id="remove-plan" type="button" hidden>Planı kaldır</button>
+    </form>
+    } else { <p>Hizmetler eklendiğinde ziyaret planı oluşturabilirsin.</p> }
 </section>

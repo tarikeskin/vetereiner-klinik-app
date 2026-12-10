@@ -1,0 +1,22 @@
+@using VeterinerKlinigi.Services
+@model Randevu
+@{ ViewData["Title"] = "Randevu ayrıntıları"; }
+
+<section class="section patient-area" aria-labelledby="randevu-detay-baslik">
+    <a asp-action="Index">← Randevularım</a>
+    <div class="patient-header">
+        <div>
+            <h1 id="randevu-detay-baslik">@Model.EvcilHayvan.Ad</h1>
+            <p><span class="randevu-durum randevu-durum-@Model.Durum">@Model.DurumMetni</span></p>
+        </div>
+        @if (Model.UyeDuzenleyebilir(CalismaTakvimi.KlinikZamani))
+        {
+            <div class="patient-actions">
+                <a class="action" asp-action="Duzenle" asp-route-id="@Model.Id">Talebi düzenle</a>
+                <a asp-action="Sil" asp-route-id="@Model.Id">Talebi sil</a>
+            </div>
+        }
+    </div>
+    <partial name="_RandevuBildirimi" />
+    <partial name="_RandevuBilgileri" model="Model" />
+</section>

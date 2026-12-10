@@ -1,0 +1,40 @@
+@using System.Globalization
+@model IReadOnlyList<EvcilHayvan>
+@{
+    ViewData["Title"] = "Üye paneli";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<section class="section patient-area" aria-labelledby="panel-baslik">
+    <div class="patient-header">
+        <h1 id="panel-baslik">Evcil hayvanlarım</h1>
+        <div class="patient-actions">
+            <a asp-action="Duzenle">Evcil hayvan ekle <span aria-hidden="true">+</span></a>
+            <a class="action" asp-controller="Randevular" asp-action="Duzenle">Randevu al</a>
+        </div>
+    </div>
+
+    @if (TempData["HastaMesaji"] is string mesaj)
+    {
+        <p class="notice" role="status">@mesaj</p>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <p class="patient-panel">Aşı geçmişini takip etmek için ilk evcil hayvanını ekle.</p>
+    }
+    else
+    {
+        <div class="patient-grid">
+            @foreach (var hayvan in Model)
+            {
+                <article class="patient-panel">
+                    <h2>@hayvan.Ad</h2>
+                    <p>@hayvan.Tur · @hayvan.Irk</p>
+                    <p>@hayvan.Kilo.ToString(turkce) kg</p>
+                    <a asp-action="Detay" asp-route-id="@hayvan.Id" aria-label="@hayvan.Ad için aşı takvimini aç">Aşı takvimini aç <span aria-hidden="true">↗</span></a>
+                </article>
+            }
+        </div>
+    }
+</section>

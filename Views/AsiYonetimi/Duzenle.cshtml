@@ -1,0 +1,29 @@
+@using VeterinerKlinigi.Services
+@model AsiDuzenleme
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Aşı kaydını düzenle" : "Aşı kaydı ekle";
+}
+
+<section class="editor" aria-labelledby="asi-form-baslik">
+    <h1 id="asi-form-baslik">@ViewData["Title"]</h1>
+    <p>@Model.Hayvan.Ad · @Model.Hayvan.Tur · @Model.Hayvan.Irk</p>
+    <form asp-action="Duzenle" asp-route-hayvanId="@Model.Hayvan.Id" asp-route-id="@Model.Id" method="post" data-asi-formu>
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+        <label asp-for="Form.Ad"></label>
+        <input asp-for="Form.Ad" maxlength="100" required>
+        <span asp-validation-for="Form.Ad"></span>
+
+        <label asp-for="Form.UygulamaTarihi"></label>
+        <input asp-for="Form.UygulamaTarihi" type="date" asp-format="{0:yyyy-MM-dd}"
+               min="@Model.Hayvan.DogumTarihi.ToString("yyyy-MM-dd")" max="@CalismaTakvimi.Bugun.ToString("yyyy-MM-dd")" required>
+        <span asp-validation-for="Form.UygulamaTarihi"></span>
+
+        <label asp-for="Form.SonrakiDozTarihi"></label>
+        <input asp-for="Form.SonrakiDozTarihi" type="date" asp-format="{0:yyyy-MM-dd}">
+        <span asp-validation-for="Form.SonrakiDozTarihi"></span>
+
+        <button class="action" type="submit">Kaydet</button>
+    </form>
+    <a asp-action="Detay" asp-route-hayvanId="@Model.Hayvan.Id">Vazgeç</a>
+</section>

@@ -1,0 +1,16 @@
+@model IReadOnlyList<Hizmet>
+@{ ViewData["Title"] = "Klinik yönetimi"; }
+<section class="section">
+<h1>Klinik yönetimi</h1>
+<p><a asp-controller="RandevuYonetimi" asp-action="Index">Randevu taleplerini yönet →</a></p>
+<p><a asp-controller="Program" asp-action="Index">Klinik saatleri ve hekim programlarını yönet →</a></p>
+<p><a asp-controller="AsiYonetimi" asp-action="Index">Aşı kayıtlarını yönet →</a></p>
+<p><a class="action" asp-action="Hizmet">Hizmet ekle</a></p>
+@if (TempData["HizmetMesaji"] is string mesaj) { <p class="notice" role="status">@mesaj</p> }
+<div class="cards">
+@foreach(var h in Model){
+    <article class="service-card"><h2 class="h4">@h.Ad</h2><p>@h.SureDakika dk · @h.Ucret ₺</p>
+    <a asp-action="Hizmet" asp-route-id="@h.Id">Düzenle</a>
+    <form method="post" asp-action="Sil" asp-route-id="@h.Id" onsubmit="return confirm('Bu hizmet silinsin mi?')"><button class="btn btn-outline-dark mt-2">Sil</button></form></article>
+}
+</div></section>

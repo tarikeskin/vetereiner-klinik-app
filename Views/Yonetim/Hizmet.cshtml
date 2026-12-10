@@ -1,0 +1,14 @@
+@model Hizmet
+@{ ViewData["Title"] = Model.Id == 0 ? "Hizmet ekle" : "Hizmeti düzenle"; }
+<section class="editor">
+<h1>@ViewData["Title"]</h1>
+<form method="post" asp-action="Hizmet" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)">
+    <div asp-validation-summary="ModelOnly"></div>
+    <label asp-for="Ad"></label><input asp-for="Ad" required maxlength="80"><span asp-validation-for="Ad"></span>
+    <label asp-for="Aciklama"></label><textarea asp-for="Aciklama" required maxlength="400"></textarea><span asp-validation-for="Aciklama"></span>
+    <label asp-for="SureDakika"></label><input asp-for="SureDakika" min="1" max="1440" required><span asp-validation-for="SureDakika"></span>
+    <label asp-for="Ucret"></label><input asp-for="Ucret" type="number" min="0" max="1000000" step=".01" required><span asp-validation-for="Ucret"></span>
+    <button class="action">Kaydet</button>
+</form>
+<a asp-action="Index">Yönetime dön</a></section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,8 @@
+@if (TempData["RandevuMesaji"] is string mesaj)
+{
+    <p class="notice" role="status">@mesaj</p>
+}
+@if (TempData["RandevuHatasi"] is string hata)
+{
+    <p class="randevu-hata" role="alert">@hata</p>
+}

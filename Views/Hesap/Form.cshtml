@@ -1,0 +1,17 @@
+@model HesapFormu
+@{
+    var kayit = ViewContext.RouteData.Values["action"]?.ToString()?.Equals("Kayit", StringComparison.OrdinalIgnoreCase) == true;
+    ViewData["Title"] = kayit ? "Üye ol" : "Giriş yap";
+}
+<section class="editor">
+<h1>@ViewData["Title"]</h1>
+<form method="post" asp-action="@(kayit ? "Kayit" : "Giris")" asp-route-returnUrl="@Context.Request.Query["returnUrl"]">
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+    <label asp-for="Email"></label><input asp-for="Email" autocomplete="email" required><span asp-validation-for="Email"></span>
+    <label asp-for="Parola"></label><input asp-for="Parola" autocomplete="@(kayit ? "new-password" : "current-password")" required minlength="@(kayit ? 8 : 1)"><span asp-validation-for="Parola"></span>
+    @if(kayit){<small>En az 8 karakter, büyük ve küçük harf, rakam ve özel karakter kullan.</small>}
+    <button class="action">@ViewData["Title"]</button>
+</form>
+<a asp-action="@(kayit ? "Giris" : "Kayit")">@(kayit ? "Hesabımla giriş yap" : "Yeni hesap oluştur")</a>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,43 @@
+@using VeterinerKlinigi.Services
+@model EvcilHayvanDuzenleme
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Evcil hayvanı düzenle" : "Evcil hayvan ekle";
+}
+
+<section class="editor" aria-labelledby="form-baslik">
+    <h1 id="form-baslik">@ViewData["Title"]</h1>
+    <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+        <label asp-for="Form.Ad"></label>
+        <input asp-for="Form.Ad" required maxlength="80">
+        <span asp-validation-for="Form.Ad"></span>
+
+        <label asp-for="Form.Tur"></label>
+        <input asp-for="Form.Tur" required maxlength="60">
+        <span asp-validation-for="Form.Tur"></span>
+
+        <label asp-for="Form.Irk"></label>
+        <input asp-for="Form.Irk" required maxlength="80">
+        <span asp-validation-for="Form.Irk"></span>
+
+        <label asp-for="Form.DogumTarihi"></label>
+        <input asp-for="Form.DogumTarihi" type="date" asp-format="{0:yyyy-MM-dd}" max="@CalismaTakvimi.Bugun.ToString("yyyy-MM-dd")" required>
+        <span asp-validation-for="Form.DogumTarihi"></span>
+
+        <label asp-for="Form.Kilo"></label>
+        <input asp-for="Form.Kilo" type="number" min="0.001" step="any" inputmode="decimal" required>
+        <span asp-validation-for="Form.Kilo"></span>
+
+        <button class="action" type="submit">Kaydet</button>
+    </form>
+
+    @if (Model.Id.HasValue)
+    {
+        <a asp-action="Detay" asp-route-id="@Model.Id">Vazgeç</a>
+    }
+    else
+    {
+        <a asp-action="Index">Vazgeç</a>
+    }
+</section>

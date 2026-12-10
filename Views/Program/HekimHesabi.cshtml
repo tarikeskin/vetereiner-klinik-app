@@ -1,0 +1,26 @@
+@model HesapFormu
+@{ ViewData["Title"] = "Veteriner hesabı oluştur"; }
+
+<section class="editor" aria-labelledby="vet-hesap-baslik">
+    <h1 id="vet-hesap-baslik">Veteriner hesabı oluştur</h1>
+    <p>@ViewData["HekimAdi"]</p>
+    <form method="post" asp-action="HekimHesabi" asp-route-id="@ViewData["HekimId"]">
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+        <label asp-for="Email"></label>
+        <input asp-for="Email" autocomplete="off" required>
+        <span asp-validation-for="Email"></span>
+
+        <label asp-for="Parola"></label>
+        <input asp-for="Parola" autocomplete="new-password" aria-describedby="hekim-parola-yardimi" required minlength="8">
+        <small id="hekim-parola-yardimi">En az 8 karakter, büyük ve küçük harf, rakam ve özel karakter kullan.</small>
+        <span asp-validation-for="Parola"></span>
+
+        <button class="action" type="submit">Hesabı oluştur</button>
+    </form>
+    <a asp-action="Index">Vazgeç</a>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

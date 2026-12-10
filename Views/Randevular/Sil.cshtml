@@ -1,0 +1,18 @@
+@using System.Globalization
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu talebini sil";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<section class="editor" aria-labelledby="randevu-silme-baslik">
+    <h1 id="randevu-silme-baslik">Randevu talebi silinsin mi?</h1>
+    <p><strong>@Model.EvcilHayvan.Ad</strong> · @Model.Hizmet.Ad · @Model.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</p>
+    <p>Talep silindiğinde ayırdığın saat yeniden açılır.</p>
+    <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+        <div class="patient-actions">
+            <button class="btn btn-outline-danger" type="submit">Randevu talebini sil</button>
+            <a asp-action="Detay" asp-route-id="@Model.Id">Vazgeç</a>
+        </div>
+    </form>
+</section>

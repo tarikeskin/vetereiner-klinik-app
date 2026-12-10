@@ -1,0 +1,31 @@
+@model SaatSorgusu
+@using VeterinerKlinigi.Services
+@{ ViewData["Title"] = "Çalışma saatleri"; }
+<section class="section schedule">
+<h1>Çalışma saatleri</h1>
+<div class="week">
+@foreach (var gun in Hafta.Gunler)
+{
+    var saat = Model.Klinik.SingleOrDefault(k => k.Gun == gun);
+    <div><strong>@Hafta.Ad(gun)</strong><span>@(saat == null ? "Kapalı" : $"{saat.Acilis:HH:mm}–{saat.Kapanis:HH:mm}")</span></div>
+}
+</div>
+<h2>Hekim ve hizmet saatleri</h2>
+@if (Model.Hizmetler.Count > 0)
+{
+    <form method="get" asp-action="Saatler" class="schedule-row">
+        <label>Hizmet<select name="hizmetId">@foreach (var h in Model.Hizmetler) { <option value="@h.Id" selected="@(Model.HizmetId == h.Id)">@h.Ad (@h.SureDakika dk)</option> }</select></label>
+        <label>Tarih<input name="tarih" type="date" required min="@CalismaTakvimi.Bugun.ToString("yyyy-MM-dd")" value="@Model.Tarih.ToString("yyyy-MM-dd")"></label>
+        <button class="action">Saatleri göster</button>
+    </form>
+    <h3>@Model.Tarih.ToString("dd.MM.yyyy") · @Hafta.Ad(Model.Tarih.DayOfWeek)</h3>
+    @if (!Model.Klinik.Any(k => k.Gun == Model.Tarih.DayOfWeek)) { <p>Klinik bu gün kapalı.</p> }
+    else if (Model.Sonuc.Count == 0) { <p>Seçilen hizmet için bu tarihte uygun başlangıç saati bulunmuyor.</p> }
+    @foreach (var hekim in Model.Sonuc)
+    {
+        <article class="schedule-panel"><h4>@hekim.Ad</h4><p>@hekim.Uzmanlik</p>
+        <ul class="slots">@foreach (var saat in hekim.Saatler) { <li>@saat</li> }</ul></article>
+    }
+}
+else { <p>Henüz hizmet tanımlanmadı.</p> }
+</section>

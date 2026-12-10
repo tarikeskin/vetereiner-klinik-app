@@ -1,0 +1,18 @@
+@model IReadOnlyList<Randevu>
+@{ ViewData["Title"] = "Randevularım"; }
+
+<section class="section patient-area" aria-labelledby="randevular-baslik">
+    <div class="patient-header">
+        <h1 id="randevular-baslik">Randevularım</h1>
+        <a class="action" asp-action="Duzenle">Randevu al <span aria-hidden="true">+</span></a>
+    </div>
+    <partial name="_RandevuBildirimi" />
+    @if (Model.Count == 0)
+    {
+        <p class="patient-panel">Henüz randevun yok.</p>
+    }
+    else
+    {
+        <partial name="_RandevuListesi" model="Model" />
+    }
+</section>

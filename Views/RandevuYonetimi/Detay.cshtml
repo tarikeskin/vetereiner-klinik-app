@@ -1,0 +1,27 @@
+@using VeterinerKlinigi.Services
+@model Randevu
+@{ ViewData["Title"] = "Randevu ayrıntıları"; }
+
+<section class="section patient-area" aria-labelledby="randevu-yonetim-detay-baslik">
+    <a asp-action="Index">← Randevu yönetimi</a>
+    <div class="patient-header">
+        <div>
+            <h1 id="randevu-yonetim-detay-baslik">@Model.EvcilHayvan.Ad</h1>
+            <p>@ViewData["SahipEposta"]</p>
+        </div>
+        <span class="randevu-durum randevu-durum-@Model.Durum">@Model.DurumMetni</span>
+    </div>
+    <partial name="_RandevuBildirimi" />
+    <partial name="_RandevuBilgileri" model="Model" />
+
+    @if (Model.Durum == RandevuDurumu.Bekliyor)
+    {
+        <form asp-action="Karar" asp-route-id="@Model.Id" method="post" class="patient-actions">
+            @if (Model.Baslangic > CalismaTakvimi.KlinikZamani)
+            {
+                <button class="action" type="submit" name="onayla" value="true">Onayla</button>
+            }
+            <button class="btn btn-outline-danger" type="submit" name="onayla" value="false">Reddet</button>
+        </form>
+    }
+</section>
