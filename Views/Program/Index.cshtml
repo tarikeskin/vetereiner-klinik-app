@@ -1,7 +1,7 @@
 @model ProgramSayfasi
 @{ ViewData["Title"] = "Çalışma programı"; }
-<section class="section schedule">
-<a asp-controller="Yonetim" asp-action="Index">← Klinik yönetimi</a>
+<section class="section schedule detail-view">
+<a class="card-back" asp-controller="Yonetim" asp-action="Index"><span aria-hidden="true">←</span> Klinik yönetimi</a>
 <h1>Çalışma programı</h1>
 @if (TempData["ProgramMesaji"] is string mesaj) { <p class="notice" role="status">@mesaj</p> }
 <h2>Klinik saatleri</h2>
@@ -13,14 +13,14 @@
         <label>Açılış<input type="time" name="acilis" value="@kayit?.Acilis.ToString("HH:mm")"></label>
         <label>Kapanış<input type="time" name="kapanis" value="@kayit?.Kapanis.ToString("HH:mm")"></label>
         <label><span><input type="checkbox" name="kapali" value="true" checked="@(kayit == null)"> Kapalı</span></label>
-        <button class="btn btn-outline-dark">Kaydet</button>
+        <button class="card-action" type="submit"><span class="card-action-icon" aria-hidden="true">✓</span> Kaydet</button>
     </form>
 }
 <h2>Veteriner hekimler</h2>
 <form method="post" asp-action="Hekim" class="schedule-row">
     <label>Hekim adı<input name="Ad" required maxlength="100"></label>
     <label>Uzmanlık alanı<input name="Uzmanlik" required maxlength="120"></label>
-    <button class="action">Hekim ekle</button>
+    <button class="card-action card-action--primary" type="submit"><span class="card-action-icon" aria-hidden="true">+</span> Hekim ekle</button>
 </form>
 @foreach (var v in Model.Hekimler)
 {
@@ -30,11 +30,11 @@
         <input type="hidden" name="Id" value="@v.Id">
         <label>Hekim adı<input name="Ad" value="@v.Ad" required maxlength="100"></label>
         <label>Uzmanlık alanı<input name="Uzmanlik" value="@v.Uzmanlik" required maxlength="120"></label>
-        <button class="btn btn-outline-dark">Hekimi güncelle</button>
+        <button class="card-action" type="submit"><span class="card-action-icon" aria-hidden="true">✎</span> Hekimi güncelle</button>
     </form>
     @if (v.KullaniciId == null)
     {
-        <p><a class="btn btn-outline-dark" asp-action="HekimHesabi" asp-route-id="@v.Id">Veteriner hesabı oluştur</a></p>
+        <p><a class="card-action" asp-action="HekimHesabi" asp-route-id="@v.Id"><span class="card-action-icon" aria-hidden="true">↗</span> Veteriner hesabı oluştur</a></p>
     }
     else
     {
@@ -48,7 +48,9 @@
             <details class="schedule-panel">
                 <summary>@Hafta.Ad(gun) · @saat.Baslangic.ToString("HH:mm")–@saat.Bitis.ToString("HH:mm") · @Model.Hizmetler.First(h => h.Id == saat.HizmetId).Ad</summary>
                 <partial name="_Saat" model="@(new SaatFormu(saat, Model.Hizmetler))" />
-                <form method="post" asp-action="SaatSil" asp-route-id="@saat.Id"><button class="btn btn-link">Bu aralığı kaldır</button></form>
+                <form method="post" asp-action="SaatSil" asp-route-id="@saat.Id">
+                    <button class="card-action card-action--danger" type="submit"><span class="card-action-icon" aria-hidden="true">×</span> Bu aralığı kaldır</button>
+                </form>
             </details>
         }
     }
@@ -58,7 +60,7 @@
     }
     else { <p>Program tanımlamak için önce bir klinik hizmeti ekleyin.</p> }
     <form method="post" asp-action="HekimSil" asp-route-id="@v.Id" onsubmit="return confirm('Hekim, hizmet saatleri ve varsa bağlı veteriner hesabı silinsin mi?')">
-        <button class="btn btn-outline-dark">Hekimi sil</button>
+        <button class="card-action card-action--danger" type="submit"><span class="card-action-icon" aria-hidden="true">×</span> Hekimi sil</button>
     </form>
     </details>
 }

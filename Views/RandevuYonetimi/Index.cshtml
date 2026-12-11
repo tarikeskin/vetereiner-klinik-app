@@ -1,10 +1,10 @@
 @model IReadOnlyList<Randevu>
 @{ ViewData["Title"] = "Randevu yönetimi"; }
 
-<section class="section patient-area" aria-labelledby="randevu-yonetimi-baslik">
+<section class="section patient-area detail-view" aria-labelledby="randevu-yonetimi-baslik">
     @if (User.IsInRole("Admin"))
     {
-        <a asp-controller="Yonetim" asp-action="Index">← Klinik yönetimi</a>
+        <a class="card-back" asp-controller="Yonetim" asp-action="Index"><span aria-hidden="true">←</span> Klinik yönetimi</a>
     }
     <div class="patient-header">
         <h1 id="randevu-yonetimi-baslik">Randevu yönetimi</h1>

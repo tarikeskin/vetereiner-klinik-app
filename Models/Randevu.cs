@@ -1,14 +1,19 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace VeterinerKlinigi.Models;
 
 public enum RandevuDurumu
 {
     Bekliyor,
     Onaylandi,
-    Reddedildi
+    Reddedildi,
+    Tamamlandi
 }
 
 public sealed class Randevu
 {
+    public const int MuayeneNotuAzamiUzunluk = 3000;
+
     public int Id { get; set; }
     public int EvcilHayvanId { get; set; }
     public EvcilHayvan EvcilHayvan { get; set; } = null!;
@@ -21,11 +26,15 @@ public sealed class Randevu
     public int SureDakika { get; set; }
     public decimal Ucret { get; set; }
     public RandevuDurumu Durum { get; set; }
+    [MaxLength(MuayeneNotuAzamiUzunluk)]
+    public string? MuayeneNotu { get; set; }
+    public DateTime? TamamlanmaZamani { get; set; }
 
     public string DurumMetni => Durum switch
     {
         RandevuDurumu.Onaylandi => "Onaylandı",
         RandevuDurumu.Reddedildi => "Reddedildi",
+        RandevuDurumu.Tamamlandi => "Tamamlandı",
         _ => "Bekliyor"
     };
 

@@ -85,4 +85,26 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim)
         await transaction.CommitAsync();
         return new(id);
     }
+
+    public async Task<RandevuIslemSonucu> Tamamla(string veterinerKullaniciId, int id, string? muayeneNotu)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var randevu = await Yonetilebilen(veterinerKullaniciId, admin: false).SingleOrDefaultAsync(r => r.Id == id);
+        if (randevu == null) return new(null);
+        if (randevu.Durum != RandevuDurumu.Onaylandi)
+            return new(id, "Muayene için onaylanmış bir randevu seçin.");
+
+        var not = muayeneNotu?.Trim();
+        if (string.IsNullOrEmpty(not))
+            return new(id, "Randevuyu tamamlamak için muayene notu girin.");
+        if (not.Length > Randevu.MuayeneNotuAzamiUzunluk)
+            return new(id, $"Muayene notunu {Randevu.MuayeneNotuAzamiUzunluk} karakterle sınırlandırın.");
+
+        randevu.MuayeneNotu = not;
+        randevu.TamamlanmaZamani = CalismaTakvimi.KlinikZamani;
+        randevu.Durum = RandevuDurumu.Tamamlandi;
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return new(id);
+    }
 }

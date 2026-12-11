@@ -1,14 +1,16 @@
 @model HastaDetayi
 @{ ViewData["Title"] = Model.Hayvan.Ad + " · Aşı kayıtları"; }
 
-<section class="section patient-area" aria-labelledby="hasta-baslik">
-    <a asp-action="Index">← Aşı kayıtları</a>
+<section class="section patient-area detail-view" aria-labelledby="hasta-baslik">
+    <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Aşı kayıtları</a>
     <div class="patient-header">
         <div>
             <h1 id="hasta-baslik">@Model.Hayvan.Ad</h1>
             <p>@Model.Hayvan.Tur · @Model.Hayvan.Irk · @Model.SahipEposta</p>
         </div>
-        <a class="action" asp-action="Duzenle" asp-route-hayvanId="@Model.Hayvan.Id">Aşı kaydı ekle <span aria-hidden="true">+</span></a>
+        <a class="card-action card-action--primary" asp-action="Duzenle" asp-route-hayvanId="@Model.Hayvan.Id">
+            <span class="card-action-icon" aria-hidden="true">+</span> Aşı kaydı ekle
+        </a>
     </div>
 
     @if (TempData["HastaMesaji"] is string mesaj)

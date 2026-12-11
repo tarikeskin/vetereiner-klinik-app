@@ -147,7 +147,8 @@ public class CalismaTakvimi(KlinikDb db)
     }
 
     private IQueryable<Randevu> AktifRandevular() => db.Randevular.AsNoTracking()
-        .Where(r => r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi);
+        .Where(r => r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi
+            || r.Durum == RandevuDurumu.Tamamlandi);
 
     private IQueryable<Randevu> CakisanRandevular(DateTime baslangic, DateTime bitis, int[] hekimler,
         int? hayvanId, int? haricRandevuId) =>

@@ -5,14 +5,17 @@
 <ul class="patient-grid randevu-listesi">
     @foreach (var randevu in Model)
     {
-        <li class="patient-panel">
+        <li class="patient-panel card-journey">
             <div class="randevu-kart-ust">
                 <h2>@randevu.EvcilHayvan.Ad</h2>
                 <span class="randevu-durum randevu-durum-@randevu.Durum">@randevu.DurumMetni</span>
             </div>
             <p>@randevu.Hizmet.Ad · @randevu.Veteriner.Ad</p>
             <p><time datetime="@randevu.Baslangic.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture)">@randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</time></p>
-            <a asp-action="Detay" asp-route-id="@randevu.Id">Randevuyu aç<span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span> <span aria-hidden="true">↗</span></a>
+            <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id">
+                <span class="card-action-icon" aria-hidden="true">↗</span> Randevuyu aç
+                <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span>
+            </a>
         </li>
     }
 </ul>

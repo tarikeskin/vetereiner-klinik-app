@@ -2,8 +2,8 @@
 @model Randevu
 @{ ViewData["Title"] = "Randevu ayrıntıları"; }
 
-<section class="section patient-area" aria-labelledby="randevu-detay-baslik">
-    <a asp-action="Index">← Randevularım</a>
+<section class="section patient-area detail-view" aria-labelledby="randevu-detay-baslik">
+    <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Randevularım</a>
     <div class="patient-header">
         <div>
             <h1 id="randevu-detay-baslik">@Model.EvcilHayvan.Ad</h1>
@@ -12,8 +12,12 @@
         @if (Model.UyeDuzenleyebilir(CalismaTakvimi.KlinikZamani))
         {
             <div class="patient-actions">
-                <a class="action" asp-action="Duzenle" asp-route-id="@Model.Id">Talebi düzenle</a>
-                <a asp-action="Sil" asp-route-id="@Model.Id">Talebi sil</a>
+                <a class="card-action card-action--primary" asp-action="Duzenle" asp-route-id="@Model.Id">
+                    <span class="card-action-icon" aria-hidden="true">✎</span> Talebi düzenle
+                </a>
+                <a class="card-action card-action--danger" asp-action="Sil" asp-route-id="@Model.Id">
+                    <span class="card-action-icon" aria-hidden="true">×</span> Talebi sil
+                </a>
             </div>
         }
     </div>

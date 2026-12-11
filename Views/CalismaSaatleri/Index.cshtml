@@ -1,7 +1,7 @@
 @model SaatSorgusu
 @using VeterinerKlinigi.Services
 @{ ViewData["Title"] = "Çalışma saatleri"; }
-<section class="section schedule">
+<section class="section schedule detail-view">
 <h1>Çalışma saatleri</h1>
 <div class="week">
 @foreach (var gun in Hafta.Gunler)
@@ -16,7 +16,7 @@
     <form method="get" asp-action="Index" class="schedule-row">
         <label>Hizmet<select name="hizmetId">@foreach (var h in Model.Hizmetler) { <option value="@h.Id" selected="@(Model.HizmetId == h.Id)">@h.Ad (@h.SureDakika dk)</option> }</select></label>
         <label>Tarih<input name="tarih" type="date" required min="@CalismaTakvimi.Bugun.ToString("yyyy-MM-dd")" value="@Model.Tarih.ToString("yyyy-MM-dd")"></label>
-        <button class="action">Saatleri göster</button>
+        <button class="card-action card-action--primary" type="submit"><span class="card-action-icon" aria-hidden="true">◷</span> Saatleri göster</button>
     </form>
     <h3>@Model.Tarih.ToString("dd.MM.yyyy") · @Hafta.Ad(Model.Tarih.DayOfWeek)</h3>
     @if (!Model.Klinik.Any(k => k.Gun == Model.Tarih.DayOfWeek)) { <p>Klinik bu gün kapalı.</p> }

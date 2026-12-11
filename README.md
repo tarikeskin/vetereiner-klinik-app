@@ -4,7 +4,7 @@
 - Ders grubu — Eklenecek
 - GitHub deposu — [vetereiner-klinik-app](https://github.com/tarikeskin/vetereiner-klinik-app)
 
-Pati Randevu, klinik hizmetlerini ve hekimlerin çalışma saatlerini gösterir. Üyeler evcil hayvanlarını kaydedebilir, aşı geçmişlerini izleyebilir ve uygun saatlere randevu alabilir. Yönetim paneli hizmetleri, hekim programlarını, aşı kayıtlarını ve randevu taleplerini yönetir. Hesaplar ve klinik kayıtları SQLite'ta saklanır.
+Pati Randevu, klinik hizmetlerini ve hekimlerin çalışma saatlerini gösterir. Üyeler evcil hayvanlarını kaydedebilir, aşı ve muayene geçmişlerini izleyebilir ve uygun saatlere randevu alabilir. Yönetim paneli hizmetleri, hekim programlarını, aşı kayıtlarını ve randevu taleplerini yönetir. Hesaplar ve klinik kayıtları SQLite'ta saklanır.
 
 ## Yerelde çalıştırma
 
@@ -55,6 +55,8 @@ erDiagram
         int SureDakika
         decimal Ucret
         int Durum
+        string MuayeneNotu
+        datetime TamamlanmaZamani
     }
     EvcilHayvanlar {
         int Id PK
@@ -109,7 +111,7 @@ Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, 
 ## Evcil hayvan ve aşı takibi
 
 - **Üye paneli** üzerinden üyeler birden fazla evcil hayvan ekleyebilir. Ad, tür, ırk, doğum tarihi ve kilogram cinsinden ağırlık kaydedilir. Üyeler kendi hayvanlarının bilgilerini düzenleyebilir. Randevu kaydı olmayan hayvan, onay ekranından aşı geçmişiyle birlikte silinebilir.
-- Hayvanın **Aşı takvimini aç** bağlantısı aşı geçmişini ve sonraki dozları gösterir. Her aşı için en son uygulamanın sonraki doz tarihi takvimde yer alır. Bugüne denk gelen veya tarihi geçen dozlar işaretlenir. Takvime tarih girilmemiş aşılar geçmişte görüntülenir.
+- Hayvanın **Sağlık kayıtlarını aç** bağlantısı aşı geçmişini, sonraki dozları ve muayene geçmişini gösterir. Her aşı için en son uygulamanın sonraki doz tarihi takvimde yer alır. Bugüne denk gelen veya tarihi geçen dozlar işaretlenir. Takvime tarih girilmemiş aşılar geçmişte görüntülenir.
 - **Yönetim → Aşı kayıtlarını yönet** ekranında Admin, hayvanı sahibinin e-postasıyla birlikte bulup aşı kaydı ekleyebilir, düzenleyebilir veya silebilir. Üye kendi hayvanının aşı kayıtlarını görüntüleyebilir. Hayvan işlemlerinin tamamında oturumdaki üyenin sahipliği veritabanında denetlenir.
 
 ## Randevu ve onay
@@ -120,10 +122,16 @@ Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, 
 2. Üye, **Randevularım → Randevu al** ekranında kendi evcil hayvanını, hizmeti ve tarihi seçer. **Saatleri göster** düğmesinden sonra hekimi ve uygun başlangıç saatini seçip talebi gönderir.
 3. Talep **Bekliyor** durumunda saklanır. Yönetici **Randevu taleplerini yönet** ekranında tüm talepleri, veteriner **Randevu yönetimi** ekranında kendisine atanan talepleri görür. Randevu ayrıntısından onay veya ret verilir.
 
-Randevu, hizmetin süresini ve ücretini kayıt anındaki değerleriyle saklar. Uygunluk hesabı kliniğin ve hekimin çalışma saatlerini, hizmetin tamamını ve hem hekimin hem de seçilen hayvanın bekleyen veya onaylanmış randevularını dikkate alır. Örneğin 09.00–09.30 arasındaki bir muayene 09.20’de başlayan bir aşıya engel olur. Bir randevunun bitişinde başlayan uygun bir saat kullanılabilir. Reddedilen talep saati serbest bırakır.
+Randevu, hizmetin süresini ve ücretini kayıt anındaki değerleriyle saklar. Uygunluk hesabı kliniğin ve hekimin çalışma saatlerini, hizmetin tamamını ve hem hekimin hem de seçilen hayvanın bekleyen, onaylanmış veya tamamlanmış randevularını dikkate alır. Örneğin 09.00–09.30 arasındaki bir muayene 09.20’de başlayan bir aşıya engel olur. Bir randevunun bitişinde başlayan uygun bir saat kullanılabilir. Reddedilen talep saati serbest bırakır.
 
 Üye gelecekteki bekleyen taleplerini düzenleyebilir veya silebilir. Çakışma kontrolü kayıt ve onay sırasında tekrar yapılır. Mevcut randevuların geçmişi, ilişkili hekim, hizmet ve hayvan kayıtlarıyla korunur.
 
+## Muayene notu ve geçmişi
+
+Veteriner, **Randevu yönetimi** ekranında kendisine atanmış onaylı bir randevuyu açar. Muayene notunu girip **Tamamlandı olarak işaretle** düğmesine basar. Uygulama notu, tamamlanma zamanını ve **Tamamlandı** durumunu tek işlemde kaydeder.
+
+Üye, kendi hayvanının ayrıntı sayfasındaki **Muayene geçmişi** bölümünde tamamlanan randevuların tarihini, hizmetini, hekimini ve muayene notunu görür.
+
 ## Geliştirmesi süren ödev maddeleri
 
-Muayene notları ve MCP araçları sonraki modüllerdir. Teslim raporuna uygulama ve MCP istemcisi ekran görüntüleri eklenecektir.
+MCP araçları mevcut servis katmanını kullanacaktır. Teslim raporuna uygulama ve MCP istemcisi ekran görüntüleri eklenecektir.

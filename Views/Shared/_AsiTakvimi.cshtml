@@ -70,10 +70,14 @@
                             {
                                 <td>
                                     <div class="patient-actions">
-                                        <a asp-controller="AsiYonetimi" asp-action="Duzenle" asp-route-hayvanId="@kayit.EvcilHayvanId" asp-route-id="@kayit.Id">Düzenle</a>
+                                        <a class="card-action" asp-controller="AsiYonetimi" asp-action="Duzenle" asp-route-hayvanId="@kayit.EvcilHayvanId" asp-route-id="@kayit.Id">
+                                            <span class="card-action-icon" aria-hidden="true">✎</span> Düzenle
+                                        </a>
                                         <form asp-controller="AsiYonetimi" asp-action="Sil" asp-route-hayvanId="@kayit.EvcilHayvanId" asp-route-id="@kayit.Id"
                                               method="post" onsubmit="return confirm('Bu aşı kaydı silinsin mi?')">
-                                            <button class="btn btn-sm btn-outline-danger" type="submit">Sil</button>
+                                            <button class="card-action card-action--danger" type="submit">
+                                                <span class="card-action-icon" aria-hidden="true">×</span> Sil
+                                            </button>
                                         </form>
                                     </div>
                                 </td>

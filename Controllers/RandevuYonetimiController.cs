@@ -28,6 +28,9 @@ public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Contr
         if (sonuc == null) return NotFound();
 
         ViewData["SahipEposta"] = sonuc.SahipEposta;
+        ViewData["Tamamlayabilir"] = User.IsInRole("Veteriner")
+            && sonuc.Randevu.Veteriner.KullaniciId == KullaniciId
+            && sonuc.Randevu.Durum == RandevuDurumu.Onaylandi;
         return View(sonuc.Randevu);
     }
 
@@ -40,6 +43,17 @@ public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Contr
         if (sonuc.Bulunamadi) return NotFound();
         if (sonuc.Hata != null) TempData["RandevuHatasi"] = sonuc.Hata;
         else TempData["RandevuMesaji"] = onayla.Value ? "Randevu onaylandı." : "Randevu reddedildi.";
+
+        return RedirectToAction(nameof(Detay), new { id });
+    }
+
+    [HttpPost, Authorize(Roles = "Veteriner")]
+    public async Task<IActionResult> Tamamla([FromRoute] int id, [FromForm] string? muayeneNotu)
+    {
+        var sonuc = await islemler.Tamamla(KullaniciId, id, muayeneNotu);
+        if (sonuc.Bulunamadi) return NotFound();
+        if (sonuc.Hata != null) TempData["RandevuHatasi"] = sonuc.Hata;
+        else TempData["RandevuMesaji"] = "Muayene notu kaydedildi ve randevu tamamlandı.";
 
         return RedirectToAction(nameof(Detay), new { id });
     }

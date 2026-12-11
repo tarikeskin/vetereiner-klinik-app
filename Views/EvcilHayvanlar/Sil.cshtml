@@ -1,13 +1,17 @@
 @model EvcilHayvan
 @{ ViewData["Title"] = "Evcil hayvan kaydını sil"; }
 
-<section class="editor" aria-labelledby="silme-baslik">
+<section class="editor detail-view" aria-labelledby="silme-baslik">
     <h1 id="silme-baslik">@Model.Ad adlı evcil hayvanın kaydı silinsin mi?</h1>
     <p>Bu işlem evcil hayvanın bilgilerini ve aşı geçmişini kalıcı olarak siler.</p>
     <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
         <div class="patient-actions">
-            <button class="btn btn-outline-danger" type="submit">Kaydı ve aşı geçmişini sil</button>
-            <a asp-action="Detay" asp-route-id="@Model.Id">Vazgeç</a>
+            <button class="card-action card-action--danger" type="submit">
+                <span class="card-action-icon" aria-hidden="true">×</span> Kaydı ve aşı geçmişini sil
+            </button>
+            <a class="card-action" asp-action="Detay" asp-route-id="@Model.Id">
+                <span class="card-action-icon" aria-hidden="true">←</span> Vazgeç
+            </a>
         </div>
     </form>
 </section>

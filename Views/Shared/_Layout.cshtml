@@ -1,28 +1,49 @@
-@{ var oturumAcik = User.Identity?.IsAuthenticated == true; }
+@{
+    var oturumAcik = User.Identity?.IsAuthenticated == true;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+}
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-bs-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewData["Title"] | Pati Randevu</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
-</head>
-<body>
-<header><nav class="wrap" aria-label="Ana menü">
-    <a class="brand" asp-controller="@(oturumAcik ? "Home" : "Hesap")" asp-action="@(oturumAcik ? "Index" : "Giris")"><span class="brandmark" aria-hidden="true">✚</span>Pati Randevu</a>
+    <link rel="stylesheet" href="~/css/hesap-ve-yonetim.css" asp-append-version="true">
     @if (oturumAcik)
     {
-        <a class="navlink" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a>
-        @if (User.IsInRole("Admin")) { <a asp-controller="Yonetim" asp-action="Index">Yönetim</a> }
-        @if (User.IsInRole("Veteriner")) { <a asp-controller="RandevuYonetimi" asp-action="Index">Randevu yönetimi</a> }
-        @if (User.IsInRole("Üye"))
-        {
-            <a asp-controller="EvcilHayvanlar" asp-action="Index">Üye paneli</a>
-            <a asp-controller="Randevular" asp-action="Index">Randevularım</a>
-            <a class="navplan" asp-controller="Home" asp-action="Index" asp-fragment="plan">Ziyaret planım <span aria-hidden="true">↗</span></a>
-        }
-        <form asp-controller="Hesap" asp-action="Cikis" method="post"><button class="nav-account" type="submit">Çıkış yap</button></form>
+        <link rel="stylesheet" href="~/css/kartlar.css" asp-append-version="true">
+    }
+</head>
+<body class="@(ViewData["HesapEkrani"] is true ? "auth-page" : null)">
+<header class="site-header"><nav class="wrap site-nav" aria-label="Ana menü">
+    <a class="brand" asp-controller="@(oturumAcik ? "Home" : "Hesap")" asp-action="@(oturumAcik ? "Index" : "Giris")">
+        <span class="brandmark" aria-hidden="true"><span class="paw-icon"></span></span>
+        Pati Randevu
+    </a>
+    @if (oturumAcik)
+    {
+        <div class="site-links">
+            <a class="site-nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="site-nav-link" asp-controller="Yonetim" asp-action="Index" aria-current="@(controller == "Yonetim" ? "page" : null)">Yönetim</a>
+            }
+            @if (User.IsInRole("Veteriner"))
+            {
+                <a class="site-nav-link" asp-controller="RandevuYonetimi" asp-action="Index" aria-current="@(controller == "RandevuYonetimi" ? "page" : null)">Randevu yönetimi</a>
+            }
+            @if (User.IsInRole("Üye"))
+            {
+                <a class="site-nav-link" asp-controller="EvcilHayvanlar" asp-action="Index" aria-current="@(controller == "EvcilHayvanlar" ? "page" : null)">Üye paneli</a>
+                <a class="site-nav-link" asp-controller="Randevular" asp-action="Index" aria-current="@(controller == "Randevular" ? "page" : null)">Randevularım</a>
+                <a class="site-nav-link" asp-controller="Home" asp-action="Index" asp-fragment="plan">Ziyaret planım</a>
+            }
+            <form asp-controller="Hesap" asp-action="Cikis" method="post" class="site-signout">
+                <button class="nav-account" type="submit">Çıkış yap</button>
+            </form>
+        </div>
     }
 </nav></header>
 <main class="wrap">@RenderBody()</main>

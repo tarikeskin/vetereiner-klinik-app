@@ -10,7 +10,7 @@ namespace VeterinerKlinigi.Controllers;
 
 [Authorize(Roles = "Üye"), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip) : Controller
+public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip, RandevuIslemleri randevular) : Controller
 {
     private string? UyeId => User.FindFirstValue(ClaimTypes.NameIdentifier);
     private IQueryable<EvcilHayvan> Hayvanlarim => takip.SahibeAit(UyeId);
@@ -22,11 +22,22 @@ public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip) : C
     [HttpGet]
     public async Task<IActionResult> Detay([FromRoute] int id)
     {
-        var hayvan = await Hayvanlarim.AsNoTracking().Include(h => h.AsiKayitlari)
+        var uyeId = UyeId;
+        if (uyeId == null) return Forbid();
+
+        var hayvan = await takip.SahibeAit(uyeId).AsNoTracking().Include(h => h.AsiKayitlari)
             .SingleOrDefaultAsync(h => h.Id == id);
         if (hayvan == null) return NotFound();
 
-        return View(new HastaDetayi(hayvan, HastaTakibi.TakvimHazirla(hayvan.AsiKayitlari)));
+        var muayeneler = await randevular.UyeyeAit(uyeId).AsNoTracking()
+            .Where(r => r.EvcilHayvanId == id && r.Durum == RandevuDurumu.Tamamlandi)
+            .OrderByDescending(r => r.TamamlanmaZamani ?? r.Baslangic)
+            .ThenByDescending(r => r.Id)
+            .Select(r => new MuayeneGecmisiSatiri(r.Hizmet.Ad, r.Veteriner.Ad,
+                r.TamamlanmaZamani ?? r.Baslangic, r.MuayeneNotu))
+            .ToListAsync();
+
+        return View(new UyeHastaDetayi(hayvan, HastaTakibi.TakvimHazirla(hayvan.AsiKayitlari), muayeneler));
     }
 
     [HttpGet]

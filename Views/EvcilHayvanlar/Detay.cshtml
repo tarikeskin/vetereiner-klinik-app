@@ -1,19 +1,25 @@
 @using System.Globalization
-@model HastaDetayi
+@model UyeHastaDetayi
 @{
     ViewData["Title"] = Model.Hayvan.Ad;
     var hayvan = Model.Hayvan;
     var turkce = CultureInfo.GetCultureInfo("tr-TR");
 }
 
-<section class="section patient-area" aria-labelledby="hayvan-baslik">
-    <a asp-action="Index">← Evcil hayvanlarım</a>
+<section class="section patient-area detail-view" aria-labelledby="hayvan-baslik">
+    <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Evcil hayvanlarım</a>
     <div class="patient-header">
         <h1 id="hayvan-baslik">@hayvan.Ad</h1>
         <div class="patient-actions">
-            <a asp-controller="Randevular" asp-action="Duzenle" asp-route-evcilHayvanId="@hayvan.Id">Randevu al</a>
-            <a class="action" asp-action="Duzenle" asp-route-id="@hayvan.Id">Bilgileri düzenle</a>
-            <a asp-action="Sil" asp-route-id="@hayvan.Id">Kaydı sil</a>
+            <a class="card-action card-action--primary" asp-controller="Randevular" asp-action="Duzenle" asp-route-evcilHayvanId="@hayvan.Id">
+                <span class="card-action-icon" aria-hidden="true">↗</span> Randevu al
+            </a>
+            <a class="card-action" asp-action="Duzenle" asp-route-id="@hayvan.Id">
+                <span class="card-action-icon" aria-hidden="true">✎</span> Bilgileri düzenle
+            </a>
+            <a class="card-action card-action--danger" asp-action="Sil" asp-route-id="@hayvan.Id">
+                <span class="card-action-icon" aria-hidden="true">×</span> Kaydı sil
+            </a>
         </div>
     </div>
 
@@ -31,6 +37,29 @@
         </div>
         <div><dt>Ağırlık</dt><dd>@hayvan.Kilo.ToString(turkce) kg</dd></div>
     </dl>
+
+    <section class="patient-panel patient-calendar" aria-labelledby="muayene-gecmisi-baslik">
+        <h2 id="muayene-gecmisi-baslik">Muayene geçmişi</h2>
+        @if (Model.Muayeneler.Count == 0)
+        {
+            <p>Henüz tamamlanmış muayene kaydı yok.</p>
+        }
+        else
+        {
+            foreach (var muayene in Model.Muayeneler)
+            {
+                <details class="schedule-panel">
+                    <summary>
+                        @muayene.HizmetAdi · @muayene.HekimAdi ·
+                        <time datetime="@muayene.Tarih.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)">
+                            @muayene.Tarih.ToString("d MMMM yyyy HH:mm", turkce)
+                        </time>
+                    </summary>
+                    <p class="muayene-notu mt-2">@(muayene.Not ?? "Muayene notu bulunmuyor.")</p>
+                </details>
+            }
+        }
+    </section>
 
     <partial name="_AsiTakvimi" model="@(new AsiTakvimiPaneli(Model.Takvim))" />
 </section>

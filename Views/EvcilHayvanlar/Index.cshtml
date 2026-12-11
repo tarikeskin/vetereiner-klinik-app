@@ -28,11 +28,13 @@
         <div class="patient-grid">
             @foreach (var hayvan in Model)
             {
-                <article class="patient-panel">
+                <article class="patient-panel card-journey">
                     <h2>@hayvan.Ad</h2>
                     <p>@hayvan.Tur · @hayvan.Irk</p>
                     <p>@hayvan.Kilo.ToString(turkce) kg</p>
-                    <a asp-action="Detay" asp-route-id="@hayvan.Id" aria-label="@hayvan.Ad için aşı takvimini aç">Aşı takvimini aç <span aria-hidden="true">↗</span></a>
+                    <a class="card-action" asp-action="Detay" asp-route-id="@hayvan.Id" aria-label="@hayvan.Ad için sağlık kayıtlarını aç">
+                        <span class="card-action-icon" aria-hidden="true">↗</span> Sağlık kayıtlarını aç
+                    </a>
                 </article>
             }
         </div>

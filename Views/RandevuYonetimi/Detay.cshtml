@@ -1,9 +1,13 @@
+@using System.Globalization
 @using VeterinerKlinigi.Services
 @model Randevu
-@{ ViewData["Title"] = "Randevu ayrıntıları"; }
+@{
+    ViewData["Title"] = "Randevu ayrıntıları";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
 
-<section class="section patient-area" aria-labelledby="randevu-yonetim-detay-baslik">
-    <a asp-action="Index">← Randevu yönetimi</a>
+<section class="section patient-area detail-view" aria-labelledby="randevu-yonetim-detay-baslik">
+    <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Randevu yönetimi</a>
     <div class="patient-header">
         <div>
             <h1 id="randevu-yonetim-detay-baslik">@Model.EvcilHayvan.Ad</h1>
@@ -16,12 +20,42 @@
 
     @if (Model.Durum == RandevuDurumu.Bekliyor)
     {
-        <form asp-action="Karar" asp-route-id="@Model.Id" method="post" class="patient-actions">
+        <form asp-action="Karar" asp-route-id="@Model.Id" method="post" class="card-actions">
             @if (Model.Baslangic > CalismaTakvimi.KlinikZamani)
             {
-                <button class="action" type="submit" name="onayla" value="true">Onayla</button>
+                <button class="card-action card-action--primary" type="submit" name="onayla" value="true">
+                    <span class="card-action-icon" aria-hidden="true">✓</span> Onayla
+                </button>
             }
-            <button class="btn btn-outline-danger" type="submit" name="onayla" value="false">Reddet</button>
+            <button class="card-action card-action--danger" type="submit" name="onayla" value="false">
+                <span class="card-action-icon" aria-hidden="true">×</span> Reddet
+            </button>
         </form>
+    }
+    else if (ViewData["Tamamlayabilir"] is true)
+    {
+        <form asp-action="Tamamla" asp-route-id="@Model.Id" method="post" class="patient-panel muayene-form" aria-labelledby="muayene-form-baslik">
+            <h2 id="muayene-form-baslik">Muayeneyi tamamla</h2>
+            <label for="muayeneNotu">Muayene notu</label>
+            <textarea id="muayeneNotu" name="muayeneNotu" rows="5" maxlength="@Randevu.MuayeneNotuAzamiUzunluk"
+                      aria-describedby="muayene-notu-bilgi" required></textarea>
+            <small id="muayene-notu-bilgi">Hayvan sahibi bu notu muayene geçmişinde görebilir.</small>
+            <button class="card-action card-action--primary" type="submit">
+                <span class="card-action-icon" aria-hidden="true">✓</span> Tamamlandı olarak işaretle
+            </button>
+        </form>
+    }
+    else if (Model.Durum == RandevuDurumu.Tamamlandi)
+    {
+        <section class="patient-panel" aria-labelledby="muayene-notu-baslik">
+            <h2 id="muayene-notu-baslik">Muayene notu</h2>
+            @if (Model.TamamlanmaZamani is DateTime zaman)
+            {
+                <p class="muayene-tarihi">
+                    <time datetime="@zaman.ToString("s", CultureInfo.InvariantCulture)">@zaman.ToString("d MMMM yyyy HH:mm", turkce)</time>
+                </p>
+            }
+            <p class="muayene-notu">@Model.MuayeneNotu</p>
+        </section>
     }
 </section>

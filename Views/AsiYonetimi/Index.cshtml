@@ -1,8 +1,8 @@
 @model IReadOnlyList<AsiYonetimSatiri>
 @{ ViewData["Title"] = "Aşı kayıtları"; }
 
-<section class="section patient-area" aria-labelledby="asi-yonetim-baslik">
-    <a asp-controller="Yonetim" asp-action="Index">← Klinik yönetimi</a>
+<section class="section patient-area detail-view" aria-labelledby="asi-yonetim-baslik">
+    <a class="card-back" asp-controller="Yonetim" asp-action="Index"><span aria-hidden="true">←</span> Klinik yönetimi</a>
     <div class="patient-header">
         <h1 id="asi-yonetim-baslik">Aşı kayıtları</h1>
     </div>
@@ -16,11 +16,13 @@
         <div class="patient-grid">
             @foreach (var hayvan in Model)
             {
-                <article class="patient-panel">
+                <article class="patient-panel card-journey">
                     <h2>@hayvan.Ad</h2>
                     <p>@hayvan.Tur · @hayvan.Irk</p>
                     <p>@hayvan.SahipEposta</p>
-                    <a asp-action="Detay" asp-route-hayvanId="@hayvan.Id">Aşı kayıtlarını aç <span aria-hidden="true">↗</span></a>
+                    <a class="card-action" asp-action="Detay" asp-route-hayvanId="@hayvan.Id">
+                        <span class="card-action-icon" aria-hidden="true">↗</span> Aşı kayıtlarını aç
+                    </a>
                 </article>
             }
         </div>

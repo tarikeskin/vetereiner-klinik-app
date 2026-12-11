@@ -27,7 +27,7 @@
     @if (Model.Hizmetler.Count == 0) { <p>Henüz hizmet tanımlanmadı.</p> }
     @foreach (var h in Model.Hizmetler)
     {
-        <a class="service tone-@h.Id" asp-controller="Hizmetler" asp-action="Detay" asp-route-id="@h.Id">
+        <a class="service card-journey tone-@h.Id" asp-controller="Hizmetler" asp-action="Detay" asp-route-id="@h.Id">
             <div class="cardtop"><span class="glyph" aria-hidden="true">@(h.Id == 1 ? "✚" : h.Id == 2 ? "✳" : "✦")</span><small>@h.SureDakika dk</small></div>
             <h3>@h.Ad <span aria-hidden="true">↗</span></h3><p>@h.Aciklama</p>
         </a>

@@ -1,0 +1,146 @@
+.card-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    max-width: 100%;
+    min-height: 44px;
+    padding: .45rem .82rem .45rem .55rem;
+    border: 1px solid var(--field-border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: .91rem;
+    font-weight: 680;
+    line-height: 1.25;
+    text-align: start;
+    transition: transform .22s ease, background-color .22s, border-color .22s, box-shadow .22s;
+}
+
+.card-action:hover {
+    transform: translateY(-2px);
+    border-color: var(--eucalyptus);
+    background: var(--mint);
+    color: var(--ink);
+    box-shadow: 0 6px 16px #0a120d72;
+}
+
+.card-action:active { transform: translateY(0); }
+
+.card-action--primary {
+    background: linear-gradient(135deg, var(--forest-hover), var(--forest));
+}
+
+.card-action--primary:hover { background: var(--forest-hover); }
+
+.card-action--danger {
+    border-color: var(--danger-border);
+    background: var(--clay);
+    color: var(--danger);
+}
+
+.card-action--danger:hover {
+    border-color: var(--danger);
+    background: #603e33;
+    color: var(--danger);
+}
+
+.card-action-icon {
+    display: grid;
+    flex: 0 0 1.58rem;
+    height: 1.58rem;
+    place-items: center;
+    border-radius: 7px;
+    background: #a3c4bc20;
+    color: var(--eucalyptus);
+    font-size: 1.03rem;
+    line-height: 1;
+    transition: transform .22s ease;
+}
+
+.card-action:hover .card-action-icon { transform: translateX(2px); }
+
+.card-action--danger .card-action-icon {
+    background: #d977572b;
+    color: var(--danger);
+}
+
+.card-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.card-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    gap: .35rem;
+    color: var(--eucalyptus);
+}
+
+.card-back span { transition: transform .22s ease; }
+.card-back:hover span { transform: translateX(-3px); }
+
+.muayene-notu {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.muayene-tarihi,
+.muayene-form small {
+    color: var(--muted);
+}
+
+.muayene-form {
+    display: grid;
+    gap: .65rem;
+}
+
+.muayene-form h2 { margin: 0 0 .35rem; }
+.muayene-form label { font-weight: 680; }
+
+.muayene-form textarea {
+    width: 100%;
+    padding: .65rem;
+    resize: vertical;
+    border: 1px solid var(--field-border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+}
+
+.muayene-form button {
+    justify-self: start;
+    margin-top: .25rem;
+}
+
+details.schedule-panel summary { cursor: pointer; }
+details.schedule-panel summary::marker { color: var(--eucalyptus); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .card-journey--opening {
+        border-color: var(--eucalyptus);
+        box-shadow: 0 0 0 4px #a3c4bc30, 0 14px 28px #0a120d72;
+    }
+
+    .detail-view > :is(h1, .patient-header, .patient-panel, .card-actions, .detail-facts, .week, .patient-grid),
+    details.schedule-panel[open] > :not(summary) {
+        animation: clinic-content-in .44s cubic-bezier(.22, .75, .3, 1) both;
+    }
+
+    .detail-view > :is(.patient-panel, .detail-facts, .week, .patient-grid) { animation-delay: .065s; }
+    .detail-view > .card-actions { animation-delay: .12s; }
+}
+
+@keyframes clinic-content-in {
+    from { opacity: 0; transform: translateY(15px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-action, .card-action-icon, .card-back span { transition: none; }
+    .card-action:hover, .card-action:hover .card-action-icon, .card-back:hover span { transform: none; }
+}

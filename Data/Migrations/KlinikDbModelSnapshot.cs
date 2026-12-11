@@ -422,8 +422,15 @@ namespace VeterinerKlinigi.Data.Migrations
                     b.Property<int>("HizmetId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("MuayeneNotu")
+                        .HasMaxLength(3000)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("SureDakika")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("TamamlanmaZamani")
+                        .HasColumnType("TEXT");
 
                     b.Property<decimal>("Ucret")
                         .HasColumnType("TEXT");
