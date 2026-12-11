@@ -9,8 +9,15 @@
     var turkce = CultureInfo.GetCultureInfo("tr-TR");
 }
 
-<section class="section patient-area" aria-labelledby="randevu-form-baslik">
-    <a asp-action="Index">← Randevularım</a>
+<section class="section patient-area detail-view" aria-labelledby="randevu-form-baslik">
+    @if (Model.Yonetim)
+    {
+        <a class="card-back" asp-action="Detay" asp-route-id="@Model.Id"><span aria-hidden="true">←</span> Randevu ayrıntıları</a>
+    }
+    else
+    {
+        <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Randevularım</a>
+    }
     <div class="patient-header">
         <h1 id="randevu-form-baslik">@ViewData["Title"]</h1>
     </div>

@@ -28,10 +28,50 @@ public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Contr
         if (sonuc == null) return NotFound();
 
         ViewData["SahipEposta"] = sonuc.SahipEposta;
-        ViewData["Tamamlayabilir"] = User.IsInRole("Veteriner")
-            && sonuc.Randevu.Veteriner.KullaniciId == KullaniciId
-            && sonuc.Randevu.Durum == RandevuDurumu.Onaylandi;
         return View(sonuc.Randevu);
+    }
+
+    [HttpGet, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Duzenle([FromRoute] int id, [FromQuery] int? evcilHayvanId,
+        [FromQuery] int? hizmetId, [FromQuery] DateOnly? tarih)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        return await DuzenlemeFormu(id, evcilHayvanId, hizmetId, tarih);
+    }
+
+    [HttpPost, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Duzenle([FromRoute] int id, [FromForm] int? evcilHayvanId,
+        [FromForm] int? hizmetId, [FromForm] DateOnly? tarih, [FromForm] string? slot)
+    {
+        if (ModelState.IsValid && RandevuIstegi.Formdan(evcilHayvanId, hizmetId, tarih, slot) is { } istek)
+        {
+            var sonuc = await islemler.YonetimDuzenle(id, istek);
+            if (sonuc.Bulunamadi) return NotFound();
+            if (sonuc.Hata == null)
+            {
+                TempData["RandevuMesaji"] = "Randevu güncellendi.";
+                return RedirectToAction(nameof(Detay), new { id });
+            }
+            ModelState.AddModelError("", sonuc.Hata);
+        }
+        else ModelState.AddModelError("", "Evcil hayvanı, hizmeti, tarihi ve uygun bir saati seçin.");
+
+        return await DuzenlemeFormu(id, evcilHayvanId, hizmetId, tarih, slot);
+    }
+
+    [HttpGet, Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Sil([FromRoute] int id)
+    {
+        var randevu = await Randevular.SingleOrDefaultAsync(r => r.Id == id);
+        return randevu == null ? NotFound() : View(randevu);
+    }
+
+    [HttpPost, ActionName(nameof(Sil)), Authorize(Roles = "Admin")]
+    public async Task<IActionResult> SilOnayla([FromRoute] int id)
+    {
+        if (!await islemler.YonetimSil(id)) return NotFound();
+        TempData["RandevuMesaji"] = "Randevu silindi.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]
@@ -47,14 +87,31 @@ public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Contr
         return RedirectToAction(nameof(Detay), new { id });
     }
 
-    [HttpPost, Authorize(Roles = "Veteriner")]
+    [HttpPost]
     public async Task<IActionResult> Tamamla([FromRoute] int id, [FromForm] string? muayeneNotu)
     {
-        var sonuc = await islemler.Tamamla(KullaniciId, id, muayeneNotu);
+        var sonuc = await islemler.Tamamla(KullaniciId, Admin, id, muayeneNotu);
         if (sonuc.Bulunamadi) return NotFound();
         if (sonuc.Hata != null) TempData["RandevuHatasi"] = sonuc.Hata;
-        else TempData["RandevuMesaji"] = "Muayene notu kaydedildi ve randevu tamamlandı.";
+        else TempData["RandevuMesaji"] = "Muayene kaydı güncellendi.";
 
         return RedirectToAction(nameof(Detay), new { id });
+    }
+
+    private async Task<IActionResult> DuzenlemeFormu(int id, int? evcilHayvanId, int? hizmetId, DateOnly? tarih,
+        string? slot = null)
+    {
+        var randevu = await Randevular.SingleOrDefaultAsync(r => r.Id == id);
+        if (randevu == null) return NotFound();
+        if (!randevu.YonetimDuzenleyebilir)
+        {
+            TempData["RandevuHatasi"] = RandevuIslemleri.TamamlananRandevuDuzenlemeHatasi;
+            return RedirectToAction(nameof(Detay), new { id });
+        }
+
+        var seciliSaat = slot ?? (tarih == null ? $"{randevu.VeterinerId}|{randevu.Baslangic:HH:mm}" : null);
+        return View("RandevuDuzenle", await islemler.FormuHazirla(randevu.EvcilHayvan.SahipId, id,
+            evcilHayvanId ?? randevu.EvcilHayvanId, hizmetId ?? randevu.HizmetId,
+            tarih ?? DateOnly.FromDateTime(randevu.Baslangic), seciliSaat, yonetilenRandevu: randevu));
     }
 }

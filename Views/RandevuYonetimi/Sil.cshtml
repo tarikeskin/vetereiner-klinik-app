@@ -1,0 +1,21 @@
+@using System.Globalization
+@model Randevu
+@{
+    ViewData["Title"] = "Randevuyu sil";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<section class="editor detail-view" aria-labelledby="randevu-sil-baslik">
+    <h1 id="randevu-sil-baslik">Randevu silinsin mi?</h1>
+    <p><strong>@Model.EvcilHayvan.Ad</strong> · @Model.Hizmet.Ad · @Model.Veteriner.Ad</p>
+    <p><time datetime="@Model.Baslangic.ToString("s", CultureInfo.InvariantCulture)">@Model.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</time></p>
+    <p>Silme işlemi kalıcıdır. Varsa muayene notu ve bu randevuya ait üye bildirimi de kaldırılır.</p>
+    <form class="card-actions" asp-action="Sil" asp-route-id="@Model.Id" method="post">
+        <button class="card-action card-action--danger" type="submit">
+            <span class="card-action-icon" aria-hidden="true">×</span> Randevuyu sil
+        </button>
+        <a class="card-action" asp-action="Detay" asp-route-id="@Model.Id">
+            <span class="card-action-icon" aria-hidden="true">←</span> Vazgeç
+        </a>
+    </form>
+</section>

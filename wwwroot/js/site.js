@@ -38,19 +38,6 @@ if (parolaButonu) {
     });
 }
 
-const hareketButonu = document.querySelector("[data-motion-toggle]");
-if (hareketButonu) {
-    const arkaPlan = document.getElementById(hareketButonu.getAttribute("aria-controls"));
-    hareketButonu.hidden = false;
-    hareketButonu.addEventListener("click", () => {
-        const duraklatildi = arkaPlan.classList.toggle("auth-backdrop--paused");
-        const etiket = duraklatildi ? "Arka plan hareketini başlat" : "Arka plan hareketini duraklat";
-        hareketButonu.classList.toggle("auth-motion-toggle--paused", duraklatildi);
-        hareketButonu.setAttribute("aria-label", etiket);
-        hareketButonu.title = etiket;
-    });
-}
-
 const planHizmeti = document.querySelector("#plan-hizmet");
 if (planHizmeti) {
     const tahmin = document.querySelector("#estimate");

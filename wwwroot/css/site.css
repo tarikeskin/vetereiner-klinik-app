@@ -606,8 +606,33 @@ h2 {
     align-items: flex-start;
 }
 
-.randevu-listesi a {
+.randevu-kart-islemleri {
     margin-top: auto;
+}
+
+.randevu-yonetim-islemleri {
+    margin-bottom: 1rem;
+}
+
+.patient-panel.bildirim-yeni {
+    border-color: var(--field-border);
+    border-inline-start: 4px solid var(--eucalyptus);
+}
+
+.bildirim-rozeti {
+    display: inline-block;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    background: var(--eucalyptus);
+    color: var(--field);
+    font-size: .78rem;
+    font-weight: 750;
+}
+
+.bildirim-sayisi {
+    min-width: 1.5rem;
+    margin-inline-start: .35rem;
+    text-align: center;
 }
 
 .randevu-kart-ust {

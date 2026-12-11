@@ -9,13 +9,32 @@ public sealed record RandevuIslemSonucu(int? Id, string? Hata = null)
     public bool Bulunamadi => Id is null && Hata is null;
 }
 
-public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim)
+public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim, HastaTakibi hastaTakibi)
 {
+    public const string TamamlananRandevuDuzenlemeHatasi = "Planı düzenlemek için tamamlanmamış bir randevu seçin.";
+
     public IQueryable<Randevu> UyeyeAit(string uyeId) =>
         db.Randevular.Where(randevu => randevu.EvcilHayvan.SahipId == uyeId);
 
     public IQueryable<Randevu> Yonetilebilen(string kullaniciId, bool admin) =>
         admin ? db.Randevular : db.Randevular.Where(randevu => randevu.Veteriner.KullaniciId == kullaniciId);
+
+    public async Task<RandevuFormSayfasi> FormuHazirla(string uyeId, int? id, int? evcilHayvanId, int? hizmetId,
+        DateOnly tarih, string? seciliSaat, Randevu? yonetilenRandevu = null)
+    {
+        var hayvanlar = await hastaTakibi.SahibeAit(uyeId).AsNoTracking().OrderBy(h => h.Ad).ToListAsync();
+        var hizmetler = await db.Hizmetler.AsNoTracking().OrderBy(h => h.Id).ToListAsync();
+        if (yonetilenRandevu != null && hizmetler.Find(h => h.Id == yonetilenRandevu.HizmetId) is { } kayitliHizmet)
+        {
+            kayitliHizmet.SureDakika = yonetilenRandevu.SureDakika;
+            kayitliHizmet.Ucret = yonetilenRandevu.Ucret;
+        }
+
+        var hayvan = hayvanlar.Find(h => h.Id == evcilHayvanId) ?? hayvanlar.FirstOrDefault();
+        var hizmet = hizmetler.Find(h => h.Id == hizmetId) ?? hizmetler.FirstOrDefault();
+        var hekimler = hayvan == null || hizmet == null ? [] : await takvim.UygunSaatler(hizmet, tarih, hayvan.Id, id);
+        return new(id, hayvan?.Id, hizmet?.Id, tarih, hayvanlar, hizmetler, hekimler, seciliSaat, yonetilenRandevu != null);
+    }
 
     public async Task<RandevuIslemSonucu> Kaydet(string uyeId, int? id, RandevuIstegi istek)
     {
@@ -27,28 +46,56 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim)
         if (id.HasValue && !randevu.UyeDuzenleyebilir(CalismaTakvimi.KlinikZamani))
             return new(id, "Yalnızca gelecekteki, bekleyen randevu talepleri düzenlenebilir.");
 
-        if (!await db.EvcilHayvanlar.AnyAsync(h => h.Id == istek.EvcilHayvanId && h.SahipId == uyeId))
-            return new(id, "Kayıtlı evcil hayvanlarından birini seç.");
-        var hizmet = await db.Hizmetler.AsNoTracking().SingleOrDefaultAsync(h => h.Id == istek.HizmetId);
-        if (hizmet == null) return new(id, "Geçerli bir hizmet seç.");
-
-        var baslangic = istek.Tarih.ToDateTime(istek.Saat);
-        var hata = await takvim.RandevuSaatiHatasi(hizmet.Id, hizmet.SureDakika, istek.VeterinerId,
-            baslangic, istek.EvcilHayvanId, id);
+        var hata = await PlaniGuncelle(randevu, uyeId, istek, yonetim: false);
         if (hata != null) return new(id, hata);
 
-        randevu.EvcilHayvanId = istek.EvcilHayvanId;
-        randevu.HizmetId = hizmet.Id;
-        randevu.VeterinerId = istek.VeterinerId;
-        randevu.Baslangic = baslangic;
-        randevu.Bitis = baslangic.AddMinutes(hizmet.SureDakika);
-        randevu.SureDakika = hizmet.SureDakika;
-        randevu.Ucret = hizmet.Ucret;
         randevu.Durum = RandevuDurumu.Bekliyor;
         if (!id.HasValue) db.Randevular.Add(randevu);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return new(randevu.Id);
+    }
+
+    public async Task<RandevuIslemSonucu> YonetimDuzenle(int id, RandevuIstegi istek)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var randevu = await db.Randevular.Include(r => r.EvcilHayvan).SingleOrDefaultAsync(r => r.Id == id);
+        if (randevu == null) return new(null);
+        if (!randevu.YonetimDuzenleyebilir) return new(id, TamamlananRandevuDuzenlemeHatasi);
+
+        var hata = await PlaniGuncelle(randevu, randevu.EvcilHayvan.SahipId, istek, yonetim: true);
+        if (hata != null) return new(id, hata);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return new(id);
+    }
+
+    public async Task<bool> YonetimSil(int id) => await db.Randevular.Where(r => r.Id == id).ExecuteDeleteAsync() > 0;
+
+    private async Task<string?> PlaniGuncelle(Randevu randevu, string uyeId, RandevuIstegi istek, bool yonetim)
+    {
+        if (!await hastaTakibi.SahibeAit(uyeId).AnyAsync(h => h.Id == istek.EvcilHayvanId))
+            return yonetim ? "Randevu sahibine ait bir evcil hayvan seçin." : "Kayıtlı evcil hayvanlarından birini seç.";
+        var hizmet = await db.Hizmetler.AsNoTracking().SingleOrDefaultAsync(h => h.Id == istek.HizmetId);
+        if (hizmet == null) return "Geçerli bir hizmet seç.";
+
+        var kayitliHizmet = yonetim && randevu.HizmetId == hizmet.Id;
+        var sureDakika = kayitliHizmet ? randevu.SureDakika : hizmet.SureDakika;
+        var ucret = kayitliHizmet ? randevu.Ucret : hizmet.Ucret;
+        var baslangic = istek.Tarih.ToDateTime(istek.Saat);
+        var hata = await takvim.RandevuSaatiHatasi(hizmet.Id, sureDakika, istek.VeterinerId,
+            baslangic, istek.EvcilHayvanId, randevu.Id == 0 ? null : randevu.Id);
+        if (hata != null) return hata;
+
+        randevu.EvcilHayvanId = istek.EvcilHayvanId;
+        randevu.HizmetId = hizmet.Id;
+        randevu.VeterinerId = istek.VeterinerId;
+        randevu.Baslangic = baslangic;
+        randevu.Bitis = baslangic.AddMinutes(sureDakika);
+        randevu.SureDakika = sureDakika;
+        randevu.Ucret = ucret;
+        return null;
     }
 
     public async Task<RandevuIslemSonucu> Sil(string uyeId, int id)
@@ -81,30 +128,61 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim)
         }
 
         randevu.Durum = onayla ? RandevuDurumu.Onaylandi : RandevuDurumu.Reddedildi;
+        BildirimEkle(randevu, CalismaTakvimi.KlinikZamani);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return new(id);
     }
 
-    public async Task<RandevuIslemSonucu> Tamamla(string veterinerKullaniciId, int id, string? muayeneNotu)
+    public async Task<RandevuIslemSonucu> Tamamla(string kullaniciId, bool admin, int id, string? muayeneNotu)
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
-        var randevu = await Yonetilebilen(veterinerKullaniciId, admin: false).SingleOrDefaultAsync(r => r.Id == id);
+        var randevu = await Yonetilebilen(kullaniciId, admin).SingleOrDefaultAsync(r => r.Id == id);
         if (randevu == null) return new(null);
-        if (randevu.Durum != RandevuDurumu.Onaylandi)
+        var notEkliyor = randevu.MuayeneNotuEklenebilir;
+        if (randevu.Durum != RandevuDurumu.Onaylandi && !notEkliyor)
             return new(id, "Muayene için onaylanmış bir randevu seçin.");
 
         var not = muayeneNotu?.Trim();
-        if (string.IsNullOrEmpty(not))
-            return new(id, "Randevuyu tamamlamak için muayene notu girin.");
-        if (not.Length > Randevu.MuayeneNotuAzamiUzunluk)
+        if (string.IsNullOrEmpty(not) && (!admin || notEkliyor))
+            return new(id, "Muayene notunu girin.");
+        if (not is { Length: > Randevu.MuayeneNotuAzamiUzunluk })
             return new(id, $"Muayene notunu {Randevu.MuayeneNotuAzamiUzunluk} karakterle sınırlandırın.");
 
-        randevu.MuayeneNotu = not;
-        randevu.TamamlanmaZamani = CalismaTakvimi.KlinikZamani;
-        randevu.Durum = RandevuDurumu.Tamamlandi;
+        randevu.MuayeneNotu = string.IsNullOrEmpty(not) ? null : not;
+        if (!notEkliyor)
+        {
+            var zaman = CalismaTakvimi.KlinikZamani;
+            randevu.TamamlanmaZamani = zaman;
+            randevu.Durum = RandevuDurumu.Tamamlandi;
+            BildirimEkle(randevu, zaman);
+        }
+
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return new(id);
     }
+
+    public Task<List<RandevuBildirimiSatiri>> Bildirimler(string uyeId, CancellationToken iptal) =>
+        UyeBildirimleri(uyeId).AsNoTracking()
+            .OrderByDescending(b => b.OlusmaZamani).ThenByDescending(b => b.RandevuId).ThenByDescending(b => b.Durum)
+            .Select(b => new RandevuBildirimiSatiri(b.RandevuId, b.Randevu.EvcilHayvan.Ad, b.Randevu.Hizmet.Ad,
+                b.Durum, b.OlusmaZamani, b.Okundu)).ToListAsync(iptal);
+
+    public Task<int> OkunmamisBildirimSayisi(string uyeId, CancellationToken iptal) =>
+        UyeBildirimleri(uyeId).CountAsync(b => !b.Okundu, iptal);
+
+    public async Task<bool> BildirimiOku(string uyeId, int randevuId, RandevuDurumu durum, CancellationToken iptal) =>
+        await UyeBildirimleri(uyeId).Where(b => b.RandevuId == randevuId && b.Durum == durum)
+            .ExecuteUpdateAsync(ayar => ayar.SetProperty(b => b.Okundu, true), iptal) > 0;
+
+    private IQueryable<RandevuBildirimi> UyeBildirimleri(string uyeId) =>
+        db.RandevuBildirimleri.Where(b => b.Randevu.EvcilHayvan.SahipId == uyeId);
+
+    private void BildirimEkle(Randevu randevu, DateTime zaman) => db.RandevuBildirimleri.Add(new RandevuBildirimi
+    {
+        RandevuId = randevu.Id,
+        Durum = randevu.Durum,
+        OlusmaZamani = zaman
+    });
 }

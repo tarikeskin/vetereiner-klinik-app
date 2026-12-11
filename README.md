@@ -6,6 +6,8 @@
 
 Pati Randevu, klinik hizmetlerini ve hekimlerin çalışma saatlerini gösterir. Üyeler evcil hayvanlarını kaydedebilir, aşı ve muayene geçmişlerini izleyebilir ve uygun saatlere randevu alabilir. Yönetim paneli hizmetleri, hekim programlarını, aşı kayıtlarını ve randevu taleplerini yönetir. Hesaplar ve klinik kayıtları SQLite'ta saklanır.
 
+![Pati Randevu giriş ekranı](docs/ekran-goruntuleri/giris.png)
+
 ## Yerelde çalıştırma
 
 .NET 10 SDK ile proje dizininde çalıştırın.
@@ -37,6 +39,7 @@ erDiagram
     AspNetRoles ||--o{ AspNetUserRoles : kapsar
     AspNetUsers ||--o{ EvcilHayvanlar : kaydeder
     AspNetUsers ||--o| ZiyaretPlanlari : saklar
+    AspNetUsers ||--o| McpErisimAnahtarlari : yetkilendirir
     Hizmetler ||--o{ ZiyaretPlanlari : secilir
     EvcilHayvanlar ||--o{ AsiKayitlari : icerir
     AspNetUsers o|--o| Veterinerler : hekim_hesabi
@@ -45,6 +48,7 @@ erDiagram
     EvcilHayvanlar ||--o{ Randevular : randevu_alir
     Veterinerler ||--o{ Randevular : muayene_eder
     Hizmetler ||--o{ Randevular : secilir
+    Randevular ||--o{ RandevuBildirimleri : olusturur
     Randevular {
         int Id PK
         int EvcilHayvanId FK
@@ -57,6 +61,12 @@ erDiagram
         int Durum
         string MuayeneNotu
         datetime TamamlanmaZamani
+    }
+    RandevuBildirimleri {
+        int RandevuId PK, FK
+        int Durum PK
+        datetime OlusmaZamani
+        boolean Okundu
     }
     EvcilHayvanlar {
         int Id PK
@@ -85,6 +95,11 @@ erDiagram
         string Aciklama
         int SureDakika
         decimal Ucret
+    }
+    McpErisimAnahtarlari {
+        string UyeId PK, FK
+        string AnahtarOzeti UK
+        datetime SonKullanmaZamaniUtc
     }
 ```
 
@@ -120,18 +135,38 @@ Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, 
 
 1. Yönetici, **Klinik saatleri ve hekim programlarını yönet** ekranında hekimi ve hizmet saatlerini tanımlar. **Veteriner hesabı oluştur** seçeneğiyle hekime giriş hesabı açar.
 2. Üye, **Randevularım → Randevu al** ekranında kendi evcil hayvanını, hizmeti ve tarihi seçer. **Saatleri göster** düğmesinden sonra hekimi ve uygun başlangıç saatini seçip talebi gönderir.
-3. Talep **Bekliyor** durumunda saklanır. Yönetici **Randevu taleplerini yönet** ekranında tüm talepleri, veteriner **Randevu yönetimi** ekranında kendisine atanan talepleri görür. Randevu ayrıntısından onay veya ret verilir.
+3. Talep **Bekliyor** durumunda saklanır. Yönetici **Yönetim → Randevu yönetimi** ekranında tüm randevuları, veteriner kendi randevularını görür. Randevu ayrıntısından onay veya ret verilir.
 
 Randevu, hizmetin süresini ve ücretini kayıt anındaki değerleriyle saklar. Uygunluk hesabı kliniğin ve hekimin çalışma saatlerini, hizmetin tamamını ve hem hekimin hem de seçilen hayvanın bekleyen, onaylanmış veya tamamlanmış randevularını dikkate alır. Örneğin 09.00–09.30 arasındaki bir muayene 09.20’de başlayan bir aşıya engel olur. Bir randevunun bitişinde başlayan uygun bir saat kullanılabilir. Reddedilen talep saati serbest bırakır.
 
-Üye gelecekteki bekleyen taleplerini düzenleyebilir veya silebilir. Çakışma kontrolü kayıt ve onay sırasında tekrar yapılır. Mevcut randevuların geçmişi, ilişkili hekim, hizmet ve hayvan kayıtlarıyla korunur.
+Üye gelecekteki bekleyen taleplerini düzenleyebilir veya silebilir. Yönetici, **Düzenle** ile tamamlanmamış bir randevunun hizmetini, veterinerini, tarihini, saatini veya aynı üyeye ait evcil hayvanı değiştirebilir. Uygunluk kaydetme sırasında tekrar kontrol edilir. Yönetici **Sil** işlemini onayladığında randevu, varsa muayene kaydı ve uygulama içi bildirimleri kaldırılır.
 
-## Muayene notu ve geçmişi
+## Muayene notu ve bildirimler
 
-Veteriner, **Randevu yönetimi** ekranında kendisine atanmış onaylı bir randevuyu açar. Muayene notunu girip **Tamamlandı olarak işaretle** düğmesine basar. Uygulama notu, tamamlanma zamanını ve **Tamamlandı** durumunu tek işlemde kaydeder.
+Yönetici veya randevuya atanmış veteriner, onaylı bir randevunun kartındaki **Tamamla** bağlantısıyla ilgili formu açar. Veteriner muayene notunu girip **Tamamlandı olarak işaretle** düğmesine basar. Yönetici notu isteğe bağlı girebilir. Eksik bir muayene notu sonradan ilgili veteriner tarafından eklenebilir.
 
-Üye, kendi hayvanının ayrıntı sayfasındaki **Muayene geçmişi** bölümünde tamamlanan randevuların tarihini, hizmetini, hekimini ve muayene notunu görür.
+Randevu onaylandığında, reddedildiğinde veya tamamlandığında hayvan sahibinin **Bildirimler** ekranında o işlem için ayrı bir uygulama içi bildirim oluşur. Üst menüde okunmamış bildirim sayısı görünür. Bildirim üzerinden randevu açıldığında ilgili bildirim okundu olarak işaretlenir. Üye kendi hayvanının sağlık kayıtlarında da tamamlanan randevuların tarihini, hizmetini, hekimini ve muayene notunu görebilir.
 
-## Geliştirmesi süren ödev maddeleri
+## MCP sunucusu
 
-MCP araçları mevcut servis katmanını kullanacaktır. Teslim raporuna uygulama ve MCP istemcisi ekran görüntüleri eklenecektir.
+Uygulama `/mcp` adresinde Streamable HTTP üzerinden üç araç sunar. Araçlar hizmet, çalışma takvimi, hasta takibi ve randevu servislerini web panelleriyle paylaşır. [Resmî ASP.NET Core MCP SDK’sı](https://www.nuget.org/packages/ModelContextProtocol.AspNetCore/2.4.1)
+
+| Araç | Parametreler | Sonuç |
+| --- | --- | --- |
+| `uygun_saatler` | `hizmetId`, `tarih`, isteğe bağlı `evcilHayvanId` | Seçilen hizmet için uygun hekimleri ve başlangıç saatlerini listeler. Hayvan seçilirse onun çakışan randevuları da hesaba katılır. |
+| `asi_takvimi` | `hayvanAdi`, isteğe bağlı `evcilHayvanId` | Üyenin kendi hayvanının aşı geçmişini ve sonraki doz tarihlerini getirir. Aynı adlı hayvanlar kimlik numarasıyla seçilebilir. |
+| `randevu_olustur` | `evcilHayvanId`, `hizmetId`, `veterinerId`, `tarih`, `saat` | Uygun bir talebi **Bekliyor** durumunda kaydeder. Çakışma varsa işlem nedenini döndürür. |
+
+Tarih `yyyy-MM-dd`, saat `HH:mm` biçiminde ve İstanbul saatine göre gönderilir.
+
+### Bir istemciyle bağlanma
+
+1. Bir üye hesabıyla oturum açın ve **Üye paneli → MCP erişimi** üzerinden anahtar oluşturun. Anahtar oluşturulduğunda bir kez gösterilir ve yedi gün geçerlidir. Üye anahtarı yenileyebilir veya iptal edebilir.
+2. MCP Inspector veya özel HTTP başlığı ayarlanabilen bir MCP istemcisinde **Streamable HTTP** seçin. Yerel adres `http://localhost:5192/mcp`, başlık `Authorization: Bearer <anahtar>` olmalıdır. Yerel makine dışındaki bağlantılarda HTTPS kullanın. [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
+3. `tools/list` ile araçları görün. Örneğin üye hesabında **Pamuk** adlı bir kayıt varsa `asi_takvimi` aracına `{"hayvanAdi":"Pamuk"}` gönderin. Saat sorgulamak için yönetim panelinde hizmete atanmış bir hekimin çalışma programı bulunmalıdır.
+
+Anahtarın SHA-256 özeti veritabanında saklanır. MCP uç noktası geçerli bir üye anahtarı ister ve hayvan kayıtlarına anahtarın sahibi üzerinden erişir. Uygulama farklı bir alan adında çalıştırılacaksa sunucunun `AllowedHosts` ayarına o alan adı eklenir.
+
+Aşağıdaki örnekte MCP Inspector, test hesabındaki Pamuk adlı hayvanın aşı geçmişini ve sonraki doz tarihini döndürüyor.
+
+![MCP Inspector’da başarılı aşı takvimi çağrısı ve üç aracın listesi](docs/ekran-goruntuleri/mcp-asi-takvimi.png)

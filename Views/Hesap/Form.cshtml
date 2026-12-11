@@ -5,12 +5,19 @@
     ViewData["HesapEkrani"] = true;
 }
 <div class="auth-stage">
-    <div class="auth-backdrop" id="klinik-arka-plan" aria-hidden="true">
+    <div class="auth-backdrop" aria-hidden="true">
         <span class="auth-drift auth-drift--paw"><span class="paw-icon"></span></span>
         <span class="auth-drift auth-drift--cross">✚</span>
         <span class="auth-drift auth-drift--capsule"></span>
         <span class="auth-drift auth-drift--orbit"></span>
         <span class="auth-drift auth-drift--small-paw"><span class="paw-icon"></span></span>
+        <span class="auth-drift auth-drift--art auth-drift--stethoscope"></span>
+        <span class="auth-drift auth-drift--art auth-drift--bowl"></span>
+        <span class="auth-drift auth-drift--art auth-drift--bone"></span>
+        <span class="auth-drift auth-drift--art auth-drift--leaf"></span>
+        <span class="auth-drift auth-drift--spark auth-drift--spark-left"></span>
+        <span class="auth-drift auth-drift--spark auth-drift--spark-right"></span>
+        <span class="auth-drift auth-drift--bubble"></span>
     </div>
 
     <section class="auth-shell" aria-labelledby="hesap-baslik">
@@ -55,11 +62,5 @@
             </form>
         </div>
     </section>
-    <div class="auth-motion-bar">
-        <button class="auth-motion-toggle" type="button" data-motion-toggle aria-controls="klinik-arka-plan"
-                aria-label="Arka plan hareketini duraklat" title="Arka plan hareketini duraklat" hidden>
-            <span aria-hidden="true"></span>
-        </button>
-    </div>
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

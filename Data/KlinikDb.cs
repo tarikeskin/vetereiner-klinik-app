@@ -14,11 +14,17 @@ public sealed class KlinikDb(DbContextOptions<KlinikDb> options) : IdentityDbCon
     public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
     public DbSet<AsiKaydi> AsiKayitlari => Set<AsiKaydi>();
     public DbSet<Randevu> Randevular => Set<Randevu>();
+    public DbSet<RandevuBildirimi> RandevuBildirimleri => Set<RandevuBildirimi>();
     public DbSet<ZiyaretPlani> ZiyaretPlanlari => Set<ZiyaretPlani>();
+    public DbSet<McpErisimAnahtari> McpErisimAnahtarlari => Set<McpErisimAnahtari>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<McpErisimAnahtari>().HasKey(anahtar => anahtar.UyeId);
+        builder.Entity<McpErisimAnahtari>().HasIndex(anahtar => anahtar.AnahtarOzeti).IsUnique();
+        builder.Entity<McpErisimAnahtari>().HasOne<IdentityUser>().WithOne()
+            .HasForeignKey<McpErisimAnahtari>(anahtar => anahtar.UyeId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<ZiyaretPlani>().HasKey(plan => plan.UyeId);
         builder.Entity<ZiyaretPlani>().HasOne<IdentityUser>().WithOne()
             .HasForeignKey<ZiyaretPlani>(plan => plan.UyeId).OnDelete(DeleteBehavior.Cascade);
@@ -34,6 +40,9 @@ public sealed class KlinikDb(DbContextOptions<KlinikDb> options) : IdentityDbCon
             .HasForeignKey(r => r.VeterinerId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Randevu>().HasIndex(r => new { r.VeterinerId, r.Baslangic });
         builder.Entity<Randevu>().HasIndex(r => new { r.EvcilHayvanId, r.Baslangic });
+        builder.Entity<RandevuBildirimi>().HasKey(bildirim => new { bildirim.RandevuId, bildirim.Durum });
+        builder.Entity<RandevuBildirimi>().HasOne(bildirim => bildirim.Randevu).WithMany()
+            .HasForeignKey(bildirim => bildirim.RandevuId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<EvcilHayvan>().HasOne(hayvan => hayvan.Sahip).WithMany()
             .HasForeignKey(hayvan => hayvan.SahipId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<AsiKaydi>().HasOne(kayit => kayit.EvcilHayvan).WithMany(hayvan => hayvan.AsiKayitlari)

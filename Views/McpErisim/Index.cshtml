@@ -1,0 +1,45 @@
+@using System.Globalization
+@model McpErisimSayfasi
+@{
+    ViewData["Title"] = "MCP erişimi";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+    var adres = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}/mcp";
+}
+
+<section class="section editor detail-view" aria-labelledby="mcp-baslik">
+    <a class="card-back" asp-controller="EvcilHayvanlar" asp-action="Index"><span aria-hidden="true">←</span> Evcil hayvanlarım</a>
+    <h1 id="mcp-baslik">MCP erişimi</h1>
+    <p>MCP istemcisiyle kendi randevu ve aşı bilgilerine erişmek için bir anahtar oluştur.</p>
+    <p>Sunucu adresi <code>@adres</code></p>
+
+    @if (Model.SonKullanmaZamaniUtc is { } bitis)
+    {
+        var utc = DateTime.SpecifyKind(bitis, DateTimeKind.Utc);
+        var yerel = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(utc, "Europe/Istanbul");
+        <p>Anahtar <time datetime="@utc.ToString("O", CultureInfo.InvariantCulture)">@yerel.ToString("d MMMM yyyy HH:mm", turkce)</time> tarihine kadar geçerli.</p>
+        <p>Yeni anahtar oluşturduğunda önceki anahtar hemen iptal edilir.</p>
+    }
+
+    @if (Model.Anahtar != null)
+    {
+        <div class="notice" role="status" id="mcp-anahtar-bilgisi">
+            Anahtarı şimdi kopyala. Yalnızca bu ekranda gösterilir. MCP istemcisinde <code>Authorization</code> başlığının değerini <code>Bearer &lt;anahtar&gt;</code> olarak ayarla.
+        </div>
+        <label for="mcp-anahtari">Erişim anahtarı</label>
+        <textarea class="w-100 font-monospace" id="mcp-anahtari" rows="2" readonly spellcheck="false" aria-describedby="mcp-anahtar-bilgisi">@Model.Anahtar</textarea>
+    }
+
+    <div class="patient-actions">
+        <form method="post" asp-action="Olustur">
+            <button class="card-action card-action--primary" type="submit">
+                @(Model.SonKullanmaZamaniUtc.HasValue ? "Anahtarı yenile" : "Anahtar oluştur")
+            </button>
+        </form>
+        @if (Model.SonKullanmaZamaniUtc.HasValue)
+        {
+            <form method="post" asp-action="IptalEt">
+                <button class="card-action card-action--danger" type="submit">Anahtarı iptal et</button>
+            </form>
+        }
+    </div>
+</section>

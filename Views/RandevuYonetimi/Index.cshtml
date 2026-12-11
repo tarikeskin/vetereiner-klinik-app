@@ -1,5 +1,8 @@
 @model IReadOnlyList<Randevu>
-@{ ViewData["Title"] = "Randevu yönetimi"; }
+@{
+    ViewData["Title"] = "Randevu yönetimi";
+    ViewData["RandevuYonetimi"] = true;
+}
 
 <section class="section patient-area detail-view" aria-labelledby="randevu-yonetimi-baslik">
     @if (User.IsInRole("Admin"))

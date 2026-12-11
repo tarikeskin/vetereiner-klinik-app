@@ -39,4 +39,8 @@ public sealed class Randevu
     };
 
     public bool UyeDuzenleyebilir(DateTime simdi) => Durum == RandevuDurumu.Bekliyor && Baslangic > simdi;
+
+    public bool YonetimDuzenleyebilir => Durum != RandevuDurumu.Tamamlandi;
+
+    public bool MuayeneNotuEklenebilir => Durum == RandevuDurumu.Tamamlandi && string.IsNullOrWhiteSpace(MuayeneNotu);
 }

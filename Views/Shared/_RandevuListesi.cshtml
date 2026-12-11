@@ -1,6 +1,10 @@
 @using System.Globalization
 @model IReadOnlyList<Randevu>
-@{ var turkce = CultureInfo.GetCultureInfo("tr-TR"); }
+@{
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+    var yonetim = ViewData["RandevuYonetimi"] is true;
+    var admin = yonetim && User.IsInRole("Admin");
+}
 
 <ul class="patient-grid randevu-listesi">
     @foreach (var randevu in Model)
@@ -12,10 +16,30 @@
             </div>
             <p>@randevu.Hizmet.Ad · @randevu.Veteriner.Ad</p>
             <p><time datetime="@randevu.Baslangic.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture)">@randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</time></p>
-            <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id">
-                <span class="card-action-icon" aria-hidden="true">↗</span> Randevuyu aç
-                <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span>
-            </a>
+            <div class="card-actions randevu-kart-islemleri">
+                <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id">
+                    <span class="card-action-icon" aria-hidden="true">↗</span> Randevuyu aç
+                    <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span>
+                </a>
+                @if (yonetim && randevu.Durum == RandevuDurumu.Onaylandi)
+                {
+                    <a class="card-action card-action--primary" asp-action="Detay" asp-route-id="@randevu.Id" asp-fragment="muayene-form-baslik">
+                        <span class="card-action-icon" aria-hidden="true">✓</span> Tamamla
+                    </a>
+                }
+                @if (admin && randevu.YonetimDuzenleyebilir)
+                {
+                    <a class="card-action" asp-action="Duzenle" asp-route-id="@randevu.Id">
+                        <span class="card-action-icon" aria-hidden="true">✎</span> Düzenle
+                    </a>
+                }
+                @if (admin)
+                {
+                    <a class="card-action card-action--danger" asp-action="Sil" asp-route-id="@randevu.Id">
+                        <span class="card-action-icon" aria-hidden="true">×</span> Sil
+                    </a>
+                }
+            </div>
         </li>
     }
 </ul>

@@ -93,39 +93,96 @@
     font-size: 1.75rem;
 }
 
-.auth-backdrop--paused .auth-drift { animation-play-state: paused; }
-
-.auth-motion-bar {
-    display: flex;
-    justify-content: flex-end;
-    width: min(1090px, 100%);
-    margin: 0 auto 1.6rem;
+.auth-drift--art {
+    width: clamp(3.25rem, 6.25vw, 7rem);
+    aspect-ratio: 1;
+    background-image: url("../images/klinik-arka-plan-objeleri.webp");
+    background-repeat: no-repeat;
+    background-size: 200% 200%;
+    opacity: .66;
 }
 
-.auth-motion-toggle {
-    display: grid;
-    width: 44px;
-    height: 44px;
-    place-items: center;
-    border: 1px solid var(--field-border);
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--eucalyptus);
-    transition: background-color .2s, color .2s;
+.auth-drift--stethoscope {
+    top: 4.5%;
+    left: 5.8%;
+    --drift-x: -37px;
+    --drift-y: 16px;
+    --drift-angle: -24deg;
+    --drift-duration: 17s;
+    --drift-delay: -6s;
+    background-position: left top;
 }
 
-.auth-motion-toggle:hover { background: var(--mint); color: var(--ink); }
-
-.auth-motion-toggle span {
-    width: 12px;
-    height: 14px;
-    border-inline: 3px solid currentColor;
+.auth-drift--bowl {
+    top: 42%;
+    right: 3%;
+    --drift-x: -35px;
+    --drift-y: -18px;
+    --drift-angle: 7deg;
+    --drift-duration: 16s;
+    --drift-delay: -7s;
+    background-position: right top;
 }
 
-.auth-motion-toggle--paused span {
-    border: 0;
+.auth-drift--bone {
+    bottom: 8%;
+    left: 9.2%;
+    --drift-x: 49px;
+    --drift-y: -14px;
+    --drift-angle: -23deg;
+    --drift-duration: 13s;
+    --drift-delay: -2s;
+    background-position: left bottom;
+}
+
+.auth-drift--leaf {
+    top: 4%;
+    right: 4.5%;
+    --drift-x: 31px;
+    --drift-y: 10px;
+    --drift-angle: -9deg;
+    --drift-duration: 19s;
+    --drift-delay: -10s;
+    background-position: right bottom;
+}
+
+.auth-drift--spark {
+    width: .95rem;
+    aspect-ratio: 1;
     background: currentColor;
-    clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+    clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
+
+.auth-drift--spark-left {
+    top: 48%;
+    left: 2.6%;
+    --drift-x: 37px;
+    --drift-y: 17px;
+    --drift-duration: 11s;
+    --drift-delay: -5s;
+}
+
+.auth-drift--spark-right {
+    right: 9%;
+    bottom: 25%;
+    --drift-x: -34px;
+    --drift-y: 12px;
+    --drift-duration: 13s;
+    --drift-delay: -8s;
+    color: #d977578c;
+}
+
+.auth-drift--bubble {
+    left: 26%;
+    bottom: 6%;
+    --drift-x: 34px;
+    --drift-y: -16px;
+    --drift-duration: 15s;
+    --drift-delay: -4s;
+    width: .95rem;
+    aspect-ratio: 1;
+    border: 1px solid #a3c4bc67;
+    border-radius: 50%;
 }
 
 .auth-shell {
@@ -134,7 +191,7 @@
     width: min(1090px, 100%);
     min-height: 548px;
     overflow: hidden;
-    margin: clamp(1.4rem, 5.8vh, 3.55rem) auto .7rem;
+    margin: clamp(1.4rem, 5.8vh, 3.55rem) auto 2rem;
     border: 1px solid var(--border);
     border-radius: 30px;
     background: var(--surface);
@@ -550,6 +607,20 @@
     }
 }
 
+@media (max-width: 1100px) {
+    .auth-drift--art {
+        width: clamp(1.8rem, 5vw, 2.75rem);
+        --drift-y: 3px;
+    }
+    .auth-drift--stethoscope { top: .2rem; left: 22%; --drift-x: 7vw; }
+    .auth-drift--leaf { top: .25rem; right: 24%; --drift-x: -8vw; }
+    .auth-drift--bowl { top: auto; right: 7%; bottom: .65rem; --drift-x: -6vw; }
+    .auth-drift--bone { left: 27%; bottom: .55rem; --drift-x: 6vw; }
+    .auth-drift--spark-left { top: .85rem; left: 42%; --drift-x: 4vw; --drift-y: 4px; }
+    .auth-drift--spark-right { top: .9rem; right: 4%; bottom: auto; --drift-x: -6px; --drift-y: 5px; }
+    .auth-drift--bubble { left: 49%; bottom: .4rem; --drift-x: 4vw; --drift-y: -7px; }
+}
+
 @media (max-width: 850px) {
     .auth-panel { padding: 1.85rem; }
     .dashboard-link { gap: .55rem; padding: .7rem; }
@@ -558,8 +629,9 @@
 
 @media (max-width: 700px) {
     .auth-backdrop { inset-block-start: 64px; }
-    .auth-drift--paw { top: .55rem; left: 5%; --drift-x: 15vw; --drift-y: 5px; font-size: 1.55rem; }
-    .auth-drift--cross { top: .7rem; right: 8%; --drift-x: -13vw; --drift-y: -5px; font-size: 1.35rem; }
+    .auth-drift--paw { top: .55rem; left: 5%; --drift-x: 8vw; --drift-y: 5px; font-size: 1.45rem; }
+    .auth-drift--cross { top: .7rem; right: 13%; --drift-x: -7vw; --drift-y: -5px; font-size: 1.25rem; }
+    .auth-drift--spark { width: .65rem; }
     .auth-drift--capsule { top: auto; bottom: 2.3%; width: 2.3rem; height: 1rem; }
     .auth-drift--orbit { bottom: 8%; right: -3.8rem; --drift-x: -18px; }
     .auth-drift--small-paw { right: 27%; bottom: 1.5%; font-size: 1.2rem; }
@@ -578,7 +650,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .auth-media img, .auth-panel, .auth-float, .auth-drift, .dashboard-banner, .dashboard-link, .dashboard-catalog { animation: none; }
-    .auth-motion-bar { display: none; }
     .auth-switch a, .auth-field input, .auth-submit span, .dashboard-link, .dashboard-arrow, .catalog-service { transition: none; }
     .auth-submit:hover span, .dashboard-link:hover, .dashboard-link:hover .dashboard-arrow { transform: none; }
 }

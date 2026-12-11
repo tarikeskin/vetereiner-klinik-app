@@ -23,4 +23,8 @@
     </div>
     <partial name="_RandevuBildirimi" />
     <partial name="_RandevuBilgileri" model="Model" />
+    @if (Model.Durum == RandevuDurumu.Tamamlandi)
+    {
+        <partial name="_MuayeneNotu" model="Model" />
+    }
 </section>

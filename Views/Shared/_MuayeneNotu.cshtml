@@ -1,0 +1,14 @@
+@using System.Globalization
+@model Randevu
+@{ var turkce = CultureInfo.GetCultureInfo("tr-TR"); }
+
+<section class="patient-panel" aria-labelledby="muayene-notu-baslik">
+    <h2 id="muayene-notu-baslik">Muayene notu</h2>
+    @if (Model.TamamlanmaZamani is DateTime zaman)
+    {
+        <p class="muayene-tarihi">
+            <time datetime="@zaman.ToString("s", CultureInfo.InvariantCulture)">@zaman.ToString("d MMMM yyyy HH:mm", turkce)</time>
+        </p>
+    }
+    <p class="muayene-notu">@(Model.MuayeneNotuEklenebilir ? "Muayene notu bekleniyor." : Model.MuayeneNotu)</p>
+</section>
