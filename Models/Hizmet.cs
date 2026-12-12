@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace VeterinerKlinigi.Models;
 
@@ -15,6 +16,6 @@ public sealed class Hizmet
     [Range(1, 1440), Display(Name = "Süre (dakika)")]
     public int SureDakika { get; set; }
 
-    [Range(typeof(decimal), "0", "1000000"), Display(Name = "Ücret (₺)")]
+    [BindRequired, Range(typeof(decimal), "0", "1000000"), Display(Name = "Ücret (₺)")]
     public decimal Ucret { get; set; }
 }

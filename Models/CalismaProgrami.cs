@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace VeterinerKlinigi.Models;
 
@@ -22,10 +23,15 @@ public class Veteriner
 public class HizmetSaati
 {
     public int Id { get; set; }
+    [BindRequired]
     public int VeterinerId { get; set; }
+    [BindRequired]
     public int HizmetId { get; set; }
+    [BindRequired]
     public DayOfWeek Gun { get; set; }
+    [BindRequired]
     public TimeOnly Baslangic { get; set; }
+    [BindRequired]
     public TimeOnly Bitis { get; set; }
 }
 

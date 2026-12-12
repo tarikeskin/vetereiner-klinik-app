@@ -82,7 +82,7 @@ public class ProgramController(KlinikDb db, CalismaTakvimi takvim, UserManager<I
     }
 
     [HttpPost]
-    public async Task<IActionResult> Saat(HizmetSaati form)
+    public async Task<IActionResult> Saat([FromForm] HizmetSaati form)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(form.Gun)) return Geri("Program bilgilerini kontrol edin.");
         return Geri(await takvim.SaatKaydet(form));

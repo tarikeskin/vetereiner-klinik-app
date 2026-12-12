@@ -69,14 +69,8 @@ public sealed class KlinikMcpAraclari(HizmetKatalogu hizmetler, CalismaTakvimi t
             throw new McpException($"Hesabınızda bu adla birden fazla evcil hayvan var. evcilHayvanId alanında bu kimliklerden birini belirtin ({kimlikler}).");
         }
 
-        var eslesenId = eslesenler[0].Id;
-        var kayit = await uyeHayvanlari.Include(hayvan => hayvan.AsiKayitlari)
-            .SingleOrDefaultAsync(hayvan => hayvan.Id == eslesenId, iptal)
+        return await hastalar.AsiTakvimiGetir(uyeId, eslesenler[0].Id, iptal)
             ?? throw new McpException(HayvanBulunamadi);
-        var asiTakvimi = HastaTakibi.TakvimHazirla(kayit.AsiKayitlari);
-        return new(kayit.Id, kayit.Ad,
-            asiTakvimi.Gecmis.Select(asi => new AsiGecmisSatiri(asi.Ad, asi.UygulamaTarihi, asi.SonrakiDozTarihi)).ToArray(),
-            asiTakvimi.SonrakiDozlar.Select(asi => new AsiSonrakiDozSatiri(asi.Ad, asi.SonrakiDozTarihi!.Value)).ToArray());
     }
 
     [McpServerTool(Name = "randevu_olustur", Destructive = false, OpenWorld = false, UseStructuredContent = true)]
@@ -131,9 +125,5 @@ public sealed class KlinikMcpAraclari(HizmetKatalogu hizmetler, CalismaTakvimi t
 }
 
 public sealed record UygunSaatSonucu(int HizmetId, DateOnly Tarih, IReadOnlyList<HekimSaatleri> Veterinerler);
-public sealed record AsiGecmisSatiri(string Ad, DateOnly UygulamaTarihi, DateOnly? SonrakiDozTarihi);
-public sealed record AsiSonrakiDozSatiri(string Ad, DateOnly Tarih);
-public sealed record AsiTakvimiSonucu(int EvcilHayvanId, string HayvanAdi,
-    IReadOnlyList<AsiGecmisSatiri> Gecmis, IReadOnlyList<AsiSonrakiDozSatiri> SonrakiDozlar);
 public sealed record RandevuOlusturmaSonucu(int RandevuId, string Durum, int EvcilHayvanId, int HizmetId,
     int VeterinerId, DateOnly Tarih, string Saat);

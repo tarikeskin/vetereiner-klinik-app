@@ -13,6 +13,10 @@ public sealed class YonetimController(KlinikDb db, HizmetKatalogu katalog) : Con
     public IActionResult Index() => View(katalog.Listele());
 
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Raporlar() => View(katalog.Listele());
+
+    [HttpGet]
     public IActionResult Hizmet(int? id)
     {
         if (id == null) return View(new Hizmet { SureDakika = 30 });
@@ -21,7 +25,7 @@ public sealed class YonetimController(KlinikDb db, HizmetKatalogu katalog) : Con
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Hizmet(int? id, [Bind("Ad,Aciklama,SureDakika,Ucret")] Hizmet form)
+    public async Task<IActionResult> Hizmet(int? id, [FromForm, Bind("Ad,Aciklama,SureDakika,Ucret")] Hizmet form)
     {
         form.Id = id ?? 0;
         if (!ModelState.IsValid) return View(form);

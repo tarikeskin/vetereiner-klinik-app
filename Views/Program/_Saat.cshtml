@@ -2,10 +2,10 @@
 <form asp-action="Saat" method="post" class="schedule-row">
     <input type="hidden" name="Id" value="@Model.Saat.Id">
     <input type="hidden" name="VeterinerId" value="@Model.Saat.VeterinerId">
-    <label>Hizmet<select name="HizmetId">
+    <label>Hizmet<select name="HizmetId" required>
         @foreach (var h in Model.Hizmetler) { <option value="@h.Id" selected="@(h.Id == Model.Saat.HizmetId)">@h.Ad (@h.SureDakika dk)</option> }
     </select></label>
-    <label>Gün<select name="Gun">
+    <label>Gün<select name="Gun" required>
         @foreach (var gun in Hafta.Gunler) { <option value="@gun" selected="@(gun == Model.Saat.Gun)">@Hafta.Ad(gun)</option> }
     </select></label>
     <label>Başlangıç<input type="time" name="Baslangic" required value="@Model.Saat.Baslangic.ToString("HH:mm")"></label>

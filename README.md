@@ -4,9 +4,17 @@
 - Ders grubu — Eklenecek
 - GitHub deposu — [vetereiner-klinik-app](https://github.com/tarikeskin/vetereiner-klinik-app)
 
-Pati Randevu, klinik hizmetlerini ve hekimlerin çalışma saatlerini gösterir. Üyeler evcil hayvanlarını kaydedebilir, aşı ve muayene geçmişlerini izleyebilir ve uygun saatlere randevu alabilir. Yönetim paneli hizmetleri, hekim programlarını, aşı kayıtlarını ve randevu taleplerini yönetir. Hesaplar ve klinik kayıtları SQLite'ta saklanır.
+Pati Randevu, bir veteriner kliniğinin hizmetlerini, hekim çalışma programlarını ve randevularını yönetir. Üyeler evcil hayvanlarını kaydedip aşı ve muayene geçmişlerini izleyebilir. Uygulama ASP.NET Core MVC, ASP.NET Core Identity, EF Core ve SQLite kullanır.
+
+| Rol | Başlıca işlemler |
+| --- | --- |
+| Admin | Hizmet kataloğu, klinik saatleri, hekim hesapları, aşı kayıtları, randevu yönetimi ve raporlar |
+| Veteriner | Atanmış randevulara onay veya ret verme, randevuyu tamamlama ve muayene notu girme |
+| Üye | Kendi hayvanlarını ve randevularını yönetme, sağlık kayıtlarını ve bildirimleri görüntüleme, MCP erişimi |
 
 ![Pati Randevu giriş ekranı](docs/ekran-goruntuleri/giris.png)
+
+Rapordaki uygulama ekranları örnek hesaplar ve geçici klinik kayıtlarıyla alınmıştır.
 
 ## Yerelde çalıştırma
 
@@ -17,7 +25,7 @@ dotnet restore
 dotnet run --launch-profile http
 ```
 
-[Uygulamayı açın](http://localhost:5192). İlk açılışta EF Core migration çalışır, klinik.db oluşur ve üç örnek hizmet eklenir. Giriş ekranından e-posta ve parolanızla oturum açın veya **Yeni hesap oluştur** bağlantısıyla üye olun. Oturum açınca rolünüze ait panel açılır.
+İlk açılışta EF Core migration’ları uygulanır, proje klasöründe `klinik.db` oluşur ve üç örnek hizmet eklenir. Giriş ekranından e-posta ve parolanızla oturum açın veya **Üye ol** bağlantısını kullanın. Oturum açınca rolünüze ait panel açılır. [Uygulamayı açın](http://localhost:5192)
 
 ### Ders sunumu için yönetici hesabı
 
@@ -49,6 +57,19 @@ erDiagram
     Veterinerler ||--o{ Randevular : muayene_eder
     Hizmetler ||--o{ Randevular : secilir
     Randevular ||--o{ RandevuBildirimleri : olusturur
+    AspNetUsers {
+        string Id PK
+        string Email
+        string UserName
+    }
+    AspNetRoles {
+        string Id PK
+        string Name
+    }
+    AspNetUserRoles {
+        string UserId PK, FK
+        string RoleId PK, FK
+    }
     Randevular {
         int Id PK
         int EvcilHayvanId FK
@@ -89,6 +110,20 @@ erDiagram
         time Acilis
         time Kapanis
     }
+    Veterinerler {
+        int Id PK
+        string KullaniciId FK, UK
+        string Ad
+        string Uzmanlik
+    }
+    HizmetSaatleri {
+        int Id PK
+        int VeterinerId FK
+        int HizmetId FK
+        int Gun
+        time Baslangic
+        time Bitis
+    }
     Hizmetler {
         int Id PK
         string Ad
@@ -101,9 +136,14 @@ erDiagram
         string AnahtarOzeti UK
         datetime SonKullanmaZamaniUtc
     }
+    ZiyaretPlanlari {
+        string UyeId PK, FK
+        int HizmetId FK
+        date Tarih
+    }
 ```
 
-Identity kullanıcıları, parolaların özetlerini ve rol üyeliklerini yönetir. Başlangıçta Admin, Veteriner ve Üye rolleri oluşturulur. Hizmet kataloğu bağımsız bir tablodur. Migration araçları için önce `dotnet tool restore` çalıştırın.
+Identity tablolarında hesaplar ve rol üyelikleri tutulur. `KlinikGunleri` haftalık açılış ve kapanış saatlerini, `HizmetSaatleri` ise hekimlerin hizmet bazında uygunluk aralıklarını saklar. `RandevuBildirimleri` tablosunda randevu kimliği ve durum birlikte birincil anahtarı oluşturur. Böylece aynı randevu için onay ve tamamlanma bildirimleri ayrı okunabilir. Migration araçları için `dotnet tool restore` çalıştırın.
 
 ## REST API
 
@@ -117,9 +157,33 @@ Başlangıç verisiyle yanıt:
 [{"id":2,"ad":"Aşı","aciklama":"Aşı uygulaması ve sonraki dozun planlanması.","sureDakika":20,"ucret":700}]
 ```
 
+**Yönetim → Randevu raporları** ekranı, `GET /api/raporlar/randevular` üzerinden veriyi sayfayı yenilemeden getirir. Başlangıç ve bitiş tarihleri randevu tarihine göre ve sınırlar dahil filtrelenir. `hizmetId` isteğe bağlıdır. API, hizmet bazında toplam randevuyu ve durumlara göre sayıları döndürür. Ciro, tamamlanan randevulardaki kayıtlı hizmet ücretlerinin toplamıdır.
+
+Örnek istek — `GET /api/raporlar/randevular?baslangic=2026-12-01&bitis=2026-12-12&hizmetId=1`
+
+Bir tamamlanmış genel muayene varsa örnek HTTP 200 yanıtı aşağıdaki gibidir.
+
+```json
+{
+  "baslangic": "2026-12-01",
+  "bitis": "2026-12-12",
+  "toplamRandevu": 1,
+  "tamamlananRandevu": 1,
+  "ciro": 900,
+  "hizmetler": [
+    { "hizmetId": 1, "hizmetAdi": "Genel muayene", "toplamRandevu": 1,
+      "bekleyen": 0, "onaylanan": 0, "reddedilen": 0, "tamamlanan": 1, "ciro": 900 }
+  ]
+}
+```
+
+Geçersiz filtreler HTTP 400, yönetici yetkisi bulunmayan oturumlar HTTP 403 döndürür. Eşleşen randevu olmadığında sonuç HTTP 200, sıfır toplam ve boş hizmet listesidir.
+
+![Yönetici raporunda tarih ve hizmet filtreleri ile randevu ve ciro tablosu](docs/ekran-goruntuleri/randevu-raporlari.png)
+
 ## Klinik ve hekim programı
 
-**Yönetim → Klinik saatleri ve hekim programlarını yönet** ekranında haftanın her günü için açılış, kapanış veya kapalı gün seçilir. Başlangıç programı hafta içi 09.00–18.00, hafta sonu kapalıdır. Yönetici, hekimi adı ve uzmanlığıyla ekler. Hekimin adına tıklayarak her hizmet için bir veya daha fazla haftalık saat aralığı tanımlayabilir. Örneğin öğle arası için aynı güne iki ayrı aralık girilebilir.
+**Yönetim → Çalışma programı** ekranında haftanın her günü için açılış, kapanış veya kapalı gün seçilir. Başlangıç programı hafta içi 09.00–18.00, hafta sonu kapalıdır. Yönetici, hekimi adı ve uzmanlığıyla ekler. Hekimin adına tıklayarak her hizmet için bir veya daha fazla haftalık saat aralığı tanımlayabilir. Örneğin öğle arası için aynı güne iki ayrı aralık girilebilir.
 
 Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, tarih ve hizmet seçimine göre hekimleri ve başlangıç saatlerini gösterir. Hesaplama İstanbul saatini, klinik programını ve hizmetin tam süresini kullanır. Örneğin 10.00–11.10 aralığında 30 dakikalık bir hizmet için 10.00 ve 10.30 listelenir. Hekimin aynı zaman aralığında verebildiği farklı hizmetler alternatif olarak tanımlanabilir.
 
@@ -127,13 +191,13 @@ Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, 
 
 - **Üye paneli** üzerinden üyeler birden fazla evcil hayvan ekleyebilir. Ad, tür, ırk, doğum tarihi ve kilogram cinsinden ağırlık kaydedilir. Üyeler kendi hayvanlarının bilgilerini düzenleyebilir. Randevu kaydı olmayan hayvan, onay ekranından aşı geçmişiyle birlikte silinebilir.
 - Hayvanın **Sağlık kayıtlarını aç** bağlantısı aşı geçmişini, sonraki dozları ve muayene geçmişini gösterir. Her aşı için en son uygulamanın sonraki doz tarihi takvimde yer alır. Bugüne denk gelen veya tarihi geçen dozlar işaretlenir. Takvime tarih girilmemiş aşılar geçmişte görüntülenir.
-- **Yönetim → Aşı kayıtlarını yönet** ekranında Admin, hayvanı sahibinin e-postasıyla birlikte bulup aşı kaydı ekleyebilir, düzenleyebilir veya silebilir. Üye kendi hayvanının aşı kayıtlarını görüntüleyebilir. Hayvan işlemlerinin tamamında oturumdaki üyenin sahipliği veritabanında denetlenir.
+- **Yönetim → Aşı kayıtları** ekranında Admin, hayvanı sahibinin e-postasıyla birlikte bulup aşı kaydı ekleyebilir, düzenleyebilir veya silebilir. Üye kendi hayvanının aşı kayıtlarını görüntüleyebilir. Hayvan işlemlerinin tamamında oturumdaki üyenin sahipliği veritabanında denetlenir.
 
 ## Randevu ve onay
 
 **Ziyaret planım** kartı üyenin hesabına bağlı kişisel hatırlatmayı gösterir. Klinik randevusu almak için **Randevularım → Randevu al** ekranından talep gönderilir.
 
-1. Yönetici, **Klinik saatleri ve hekim programlarını yönet** ekranında hekimi ve hizmet saatlerini tanımlar. **Veteriner hesabı oluştur** seçeneğiyle hekime giriş hesabı açar.
+1. Yönetici, **Çalışma programı** ekranında hekimi ve hizmet saatlerini tanımlar. **Veteriner hesabı oluştur** seçeneğiyle hekime giriş hesabı açar.
 2. Üye, **Randevularım → Randevu al** ekranında kendi evcil hayvanını, hizmeti ve tarihi seçer. **Saatleri göster** düğmesinden sonra hekimi ve uygun başlangıç saatini seçip talebi gönderir.
 3. Talep **Bekliyor** durumunda saklanır. Yönetici **Yönetim → Randevu yönetimi** ekranında tüm randevuları, veteriner kendi randevularını görür. Randevu ayrıntısından onay veya ret verilir.
 
@@ -141,13 +205,21 @@ Randevu, hizmetin süresini ve ücretini kayıt anındaki değerleriyle saklar. 
 
 Üye gelecekteki bekleyen taleplerini düzenleyebilir veya silebilir. Yönetici, **Düzenle** ile tamamlanmamış bir randevunun hizmetini, veterinerini, tarihini, saatini veya aynı üyeye ait evcil hayvanı değiştirebilir. Uygunluk kaydetme sırasında tekrar kontrol edilir. Yönetici **Sil** işlemini onayladığında randevu, varsa muayene kaydı ve uygulama içi bildirimleri kaldırılır.
 
+![Yönetici panelinde farklı randevu durumları ve yönetim düğmeleri](docs/ekran-goruntuleri/randevu-yonetimi.png)
+
 ## Muayene notu ve bildirimler
 
 Yönetici veya randevuya atanmış veteriner, onaylı bir randevunun kartındaki **Tamamla** bağlantısıyla ilgili formu açar. Veteriner muayene notunu girip **Tamamlandı olarak işaretle** düğmesine basar. Yönetici notu isteğe bağlı girebilir. Eksik bir muayene notu sonradan ilgili veteriner tarafından eklenebilir.
 
+![Veteriner hesabında muayene notu ve randevuyu tamamlama formu](docs/ekran-goruntuleri/veteriner-muayene.png)
+
 Randevu onaylandığında, reddedildiğinde veya tamamlandığında hayvan sahibinin **Bildirimler** ekranında o işlem için ayrı bir uygulama içi bildirim oluşur. Üst menüde okunmamış bildirim sayısı görünür. Bildirim üzerinden randevu açıldığında ilgili bildirim okundu olarak işaretlenir. Üye kendi hayvanının sağlık kayıtlarında da tamamlanan randevuların tarihini, hizmetini, hekimini ve muayene notunu görebilir.
 
+![Üye hesabında Pamuk'un muayene geçmişi, aşıları ve sonraki doz tarihi](docs/ekran-goruntuleri/uye-saglik-kayitlari.png)
+
 ## MCP sunucusu
+
+Üye panelinin sağ altındaki **Pati Asistanı**, üyenin kendi hayvanını seçerek aşı takvimine bakmasını, uygun saat aramasını ve randevu talebi göndermesini sağlar. Bu panel, MCP araçlarıyla aynı klinik servislerini kullanır. MCP istemcileri için erişim anahtarı **Üye paneli → MCP erişimi** ekranından oluşturulur.
 
 Uygulama `/mcp` adresinde Streamable HTTP üzerinden üç araç sunar. Araçlar hizmet, çalışma takvimi, hasta takibi ve randevu servislerini web panelleriyle paylaşır. [Resmî ASP.NET Core MCP SDK’sı](https://www.nuget.org/packages/ModelContextProtocol.AspNetCore/2.4.1)
 

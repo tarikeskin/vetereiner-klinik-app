@@ -591,6 +591,12 @@ h2 {
     white-space: nowrap;
 }
 
+.rapor-ozet dd {
+    color: var(--eucalyptus);
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    font-weight: 750;
+}
+
 .editor input {
     min-width: 0;
 }
@@ -767,4 +773,88 @@ h2 {
 .randevu-zaman {
     display: block;
     white-space: nowrap;
+}
+
+.pati-asistan-dugme,
+.pati-asistan {
+    position: fixed;
+    inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+    color: var(--ink);
+    box-shadow: var(--shadow);
+}
+
+.pati-asistan-dugme:not([hidden]) {
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .5rem 1rem .5rem .55rem;
+    border: 1px solid var(--field-border);
+    border-radius: 200px;
+    background: var(--forest);
+    font-weight: 700;
+}
+
+.pati-asistan-dugme:hover,
+.pati-asistan-secimler button[aria-pressed="true"] { background: var(--forest-hover); }
+
+.pati-asistan-isaret {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--eucalyptus);
+    color: var(--field);
+}
+
+.pati-asistan {
+    width: min(28rem, calc(100vw - 2rem));
+    max-height: min(40rem, calc(100dvh - 2rem));
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: contain;
+    border: 1px solid var(--field-border);
+    border-radius: 20px;
+    background: var(--surface);
+}
+
+.pati-asistan::backdrop { background: #0a120d73; }
+
+.pati-asistan-baslik {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8rem;
+    padding: .75rem 1rem;
+    background: var(--forest-deep);
+    border-bottom: 1px solid var(--border);
+}
+
+.pati-asistan-baslik h2 { margin: 0; font-size: 1.18rem; }
+.pati-asistan-baslik h2 span { color: var(--eucalyptus); }
+.pati-asistan-kapat { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 12px; background: var(--field); color: var(--ink); font-size: 1.35rem; }
+.pati-asistan-icerik { padding: 1rem; }
+.pati-asistan-alanlar { min-width: 0; }
+.pati-asistan-secimler { display: flex; gap: .55rem; flex-wrap: wrap; margin-bottom: .9rem; }
+.pati-asistan-alanlar label { display: block; margin: .45rem 0 .25rem; font-weight: 650; }
+.pati-asistan-alanlar :is(select, input[type="date"]) {
+    width: 100%;
+    min-height: 2.75rem;
+    margin-bottom: .65rem;
+    padding: .45rem .65rem;
+    border: 1px solid var(--field-border);
+    border-radius: 10px;
+    background: var(--field);
+    color: var(--ink);
+}
+.pati-asistan-alanlar #asistan-saatler { margin-top: .6rem; }
+.pati-asistan-durum:not(:empty), .pati-asistan-sonuc:not(:empty) { margin: .75rem 0 0; }
+.pati-asistan-durum[data-hata] { color: var(--danger); }
+.pati-asistan-sonuc h3 { font-size: 1rem; color: var(--eucalyptus); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .pati-asistan[open] { animation: clinic-content-in .25s ease-out both; }
 }

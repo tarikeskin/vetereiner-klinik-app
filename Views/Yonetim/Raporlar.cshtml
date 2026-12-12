@@ -1,0 +1,61 @@
+@using System.Globalization
+@using VeterinerKlinigi.Services
+@model IReadOnlyList<Hizmet>
+@{
+    ViewData["Title"] = "Randevu raporları";
+    var bugun = CalismaTakvimi.Bugun;
+    var ayBasi = new DateOnly(bugun.Year, bugun.Month, 1);
+    var api = Url.Action("Getir", "RandevuRaporApi");
+}
+
+<section class="section patient-area detail-view" aria-labelledby="rapor-baslik">
+    <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Klinik yönetimi</a>
+    <div class="patient-header">
+        <h1 id="rapor-baslik">Randevu raporları</h1>
+    </div>
+
+    <form action="@api" method="get" class="schedule-row randevu-filtre" id="rapor-filtreleri">
+        <label>Başlangıç tarihi
+            <input name="baslangic" type="date" value="@ayBasi.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required>
+        </label>
+        <label>Bitiş tarihi
+            <input name="bitis" type="date" value="@bugun.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required>
+        </label>
+        <label>Hizmet
+            <select name="hizmetId">
+                <option value="">Tüm hizmetler</option>
+                @foreach (var hizmet in Model)
+                {
+                    <option value="@hizmet.Id">@hizmet.Ad</option>
+                }
+            </select>
+        </label>
+        <button class="card-action card-action--primary" type="submit">Raporu göster</button>
+    </form>
+
+    <p id="rapor-durum" role="status"></p>
+    <p id="rapor-hata" class="randevu-hata" role="alert" hidden></p>
+    <div id="rapor-sonucu" hidden>
+        <dl class="patient-facts rapor-ozet">
+            <div class="patient-panel"><dt>Toplam randevu</dt><dd id="rapor-toplam"></dd></div>
+            <div class="patient-panel"><dt>Tamamlanan randevu</dt><dd id="rapor-tamamlanan"></dd></div>
+            <div class="patient-panel"><dt>Ciro</dt><dd id="rapor-ciro"></dd></div>
+        </dl>
+        <p>Ciro, tamamlanan randevuların kayıtlı hizmet ücretleri üzerinden hesaplanır.</p>
+        <div class="patient-panel record-scroll" id="rapor-tablo">
+            <table class="record-table">
+                <caption class="visually-hidden">Hizmetlere göre randevu ve ciro</caption>
+                <thead><tr>
+                    <th scope="col">Hizmet</th><th scope="col">Toplam</th><th scope="col">Bekleyen</th>
+                    <th scope="col">Onaylanan</th><th scope="col">Reddedilen</th><th scope="col">Tamamlanan</th>
+                    <th scope="col">Ciro</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/randevu-raporu.js" asp-append-version="true"></script>
+}

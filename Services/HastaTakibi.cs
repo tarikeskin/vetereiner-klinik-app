@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
 
@@ -11,6 +12,18 @@ public sealed class HastaTakibi(KlinikDb db)
 
     public IQueryable<EvcilHayvan> SahibeAit(string? sahipId) =>
         db.EvcilHayvanlar.Where(hayvan => hayvan.SahipId == sahipId);
+
+    public async Task<AsiTakvimiSonucu?> AsiTakvimiGetir(string uyeId, int evcilHayvanId, CancellationToken iptal)
+    {
+        var hayvan = await SahibeAit(uyeId).AsNoTracking().Include(h => h.AsiKayitlari)
+            .SingleOrDefaultAsync(h => h.Id == evcilHayvanId, iptal);
+        if (hayvan == null) return null;
+
+        var takvim = TakvimHazirla(hayvan.AsiKayitlari);
+        return new(hayvan.Id, hayvan.Ad,
+            takvim.Gecmis.Select(a => new AsiGecmisSatiri(a.Ad, a.UygulamaTarihi, a.SonrakiDozTarihi)).ToArray(),
+            takvim.SonrakiDozlar.Select(a => new AsiSonrakiDozSatiri(a.Ad, a.SonrakiDozTarihi!.Value)).ToArray());
+    }
 
     public static AsiTakvimi TakvimHazirla(IEnumerable<AsiKaydi> kayitlar)
     {
@@ -29,3 +42,8 @@ public sealed class HastaTakibi(KlinikDb db)
         return new AsiTakvimi(gecmis, sonrakiDozlar, CalismaTakvimi.Bugun);
     }
 }
+
+public sealed record AsiGecmisSatiri(string Ad, DateOnly UygulamaTarihi, DateOnly? SonrakiDozTarihi);
+public sealed record AsiSonrakiDozSatiri(string Ad, DateOnly Tarih);
+public sealed record AsiTakvimiSonucu(int EvcilHayvanId, string HayvanAdi,
+    IReadOnlyList<AsiGecmisSatiri> Gecmis, IReadOnlyList<AsiSonrakiDozSatiri> SonrakiDozlar);
