@@ -1,7 +1,10 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.Services;
 
@@ -10,9 +13,39 @@ namespace VeterinerKlinigi.Controllers;
 [Authorize(Roles = "Üye"), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PatiAsistaniController(HastaTakibi hastalar, HizmetKatalogu hizmetler,
-    CalismaTakvimi takvim, RandevuIslemleri randevular) : ControllerBase
+    CalismaTakvimi takvim, RandevuIslemleri randevular, PatiAsistaniSohbeti sohbet,
+    ILogger<PatiAsistaniController> logger) : ControllerBase
 {
     private string? UyeId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    [HttpPost("PatiAsistani/Sor")]
+    public async Task<IActionResult> Sor([FromForm, StringLength(PatiAsistaniSohbeti.SoruUzunlukSiniri)] string? soru,
+        [FromForm, Range(1, int.MaxValue)] int? evcilHayvanId, CancellationToken iptal)
+    {
+        if (UyeId is not { } uyeId) return Forbid();
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(soru))
+            return BadRequest(new { hata = $"Sorunu 1–{PatiAsistaniSohbeti.SoruUzunlukSiniri} karakter arasında yaz." });
+
+        try
+        {
+            var cevap = await sohbet.Cevapla(User, uyeId, soru, evcilHayvanId, iptal);
+            return Ok(new
+            {
+                cevap.Metin,
+                cevap.Secenekler,
+                saglikKayitlari = cevap.EvcilHayvanId is int id
+                    ? Url.Action(nameof(EvcilHayvanlarController.Detay), "EvcilHayvanlar", new { id })
+                    : null
+            });
+        }
+        catch (Exception hata) when (hata is McpException or JsonException ||
+            hata is OperationCanceledException && !iptal.IsCancellationRequested)
+        {
+            logger.LogWarning(hata, "Pati Asistanı aşı takvimini okuyamadı.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { hata = "Aşı takvimi şu anda alınamadı. Biraz sonra tekrar dene." });
+        }
+    }
 
     [HttpGet("PatiAsistani/Asilar")]
     public async Task<IActionResult> Asilar([FromQuery] int evcilHayvanId, CancellationToken iptal)

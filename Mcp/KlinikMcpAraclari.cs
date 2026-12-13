@@ -13,6 +13,7 @@ namespace VeterinerKlinigi.Mcp;
 public sealed class KlinikMcpAraclari(HizmetKatalogu hizmetler, CalismaTakvimi takvim,
     HastaTakibi hastalar, RandevuIslemleri randevular)
 {
+    public const string AsiTakvimiAracAdi = "asi_takvimi";
     private const string HayvanBulunamadi = "Hesabınızda belirtilen evcil hayvan bulunamadı.";
     private static readonly StringComparer HayvanAdiKarsilastirici =
         StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
@@ -39,7 +40,7 @@ public sealed class KlinikMcpAraclari(HizmetKatalogu hizmetler, CalismaTakvimi t
         return new(hizmet.Id, gun, uygunHekimler);
     }
 
-    [McpServerTool(Name = "asi_takvimi", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = AsiTakvimiAracAdi, ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Üyenin evcil hayvanına ait aşı geçmişini ve sonraki doz tarihlerini listeler. Aynı adlı hayvanlar evcil hayvan kimliği ile ayrılır.")]
     public async Task<AsiTakvimiSonucu> AsiTakvimi(ClaimsPrincipal? uye, CancellationToken iptal,
         [Description("Evcil hayvanın kayıtlardaki adı.")] string hayvanAdi,

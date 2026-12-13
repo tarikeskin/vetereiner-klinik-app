@@ -40,6 +40,8 @@ builder.Services.AddScoped<HastaTakibi>();
 builder.Services.AddScoped<RandevuIslemleri>();
 builder.Services.AddScoped<RandevuRaporu>();
 builder.Services.AddScoped<McpErisimAnahtariIslemleri>();
+builder.Services.AddScoped<PatiAsistaniMcp>();
+builder.Services.AddScoped<PatiAsistaniSohbeti>();
 builder.Services.AddMcpServer(options => options.ServerInfo = new()
     { Name = "pati-randevu", Version = "1.0.0" })
     .WithHttpTransport()
