@@ -855,6 +855,65 @@ h2 {
 .pati-asistan-durum[data-hata] { color: var(--danger); }
 .pati-asistan-sonuc h3 { font-size: 1rem; color: var(--eucalyptus); }
 
+.pati-asistan-mesajlar {
+    display: grid;
+    align-content: start;
+    gap: .6rem;
+    min-height: 6rem;
+    max-height: min(14rem, 34dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .15rem .25rem .15rem 0;
+}
+
+.pati-asistan-mesaj {
+    justify-self: start;
+    max-width: 93%;
+    margin: 0;
+    padding: .65rem .8rem;
+    border: 1px solid var(--border);
+    border-radius: 14px 14px 14px 4px;
+    background: var(--field);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.pati-asistan-mesaj--kullanici {
+    justify-self: end;
+    border-color: var(--field-border);
+    border-radius: 14px 14px 4px 14px;
+    background: var(--forest);
+}
+
+.pati-asistan-saglik {
+    justify-self: start;
+    color: var(--eucalyptus);
+    font-size: .9rem;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.pati-asistan-hayvan-secimleri { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+.pati-asistan-soru-formu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem;
+    margin-top: .7rem;
+}
+
+.pati-asistan-soru-formu input {
+    min-width: 0;
+    padding: .55rem .65rem;
+    border: 1px solid var(--field-border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 1rem;
+}
+
+.pati-asistan-soru-formu button { padding-inline: .8rem; }
+
 @media (prefers-reduced-motion: no-preference) {
     .pati-asistan[open] { animation: clinic-content-in .25s ease-out both; }
 }

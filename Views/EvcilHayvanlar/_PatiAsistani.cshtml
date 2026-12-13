@@ -17,56 +17,73 @@
         <button class="pati-asistan-kapat" type="button" aria-label="Asistanı kapat">×</button>
     </header>
     <div class="pati-asistan-icerik">
-        @if (Model.Count == 0)
+        @if (Model.Count > 0)
         {
-            <p>Aşılarını görmek veya randevu almak için ilk evcil hayvanını ekle.</p>
-            <a class="card-action card-action--primary" asp-action="Duzenle">Evcil hayvan ekle</a>
-        }
-        else
-        {
-            <fieldset class="pati-asistan-alanlar">
-                <legend class="visually-hidden">Asistan işlemleri</legend>
-                <div class="pati-asistan-secimler" aria-label="İşlem seç">
-                    <button class="card-action" type="button" data-asistan-mod="asi" aria-pressed="true">Aşı takvimi</button>
-                    @if (hizmetler.Count > 0)
-                    {
-                        <button class="card-action" type="button" data-asistan-mod="randevu" aria-pressed="false">Randevu al</button>
-                    }
-                </div>
-                <label for="asistan-hayvan">Evcil hayvan</label>
-                <select id="asistan-hayvan" name="evcilHayvanId">
-                    @foreach (var hayvan in Model)
-                    {
-                        <option value="@hayvan.Id">@hayvan.Ad (@hayvan.Tur · @hayvan.Irk)</option>
-                    }
-                </select>
-                <form asp-controller="PatiAsistani" asp-action="Asilar" method="get" id="asistan-asi-formu">
-                    <button class="card-action card-action--primary" type="submit">Aşıları göster</button>
-                </form>
+            <div class="pati-asistan-secimler" role="group" aria-label="Asistan bölümleri">
+                <button class="card-action" type="button" data-asistan-mod="sohbet" aria-controls="asistan-sohbet" aria-pressed="true">Sohbet</button>
+                <button class="card-action" type="button" data-asistan-mod="asi" aria-controls="asistan-hizli" aria-pressed="false">Aşı takvimi</button>
                 @if (hizmetler.Count > 0)
                 {
-                    <form asp-controller="PatiAsistani" asp-action="Talep" method="post" id="asistan-randevu-formu"
-                          data-saatler-url="@Url.Action("Saatler", "PatiAsistani")" hidden>
-                        <label for="asistan-hizmet">Hizmet</label>
-                        <select id="asistan-hizmet" name="hizmetId" required>
-                            @foreach (var hizmet in hizmetler)
-                            {
-                                <option value="@hizmet.Id">@hizmet.Ad · @hizmet.SureDakika dk · @hizmet.Ucret.ToString("C", CultureInfo.GetCultureInfo("tr-TR"))</option>
-                            }
-                        </select>
-                        <label for="asistan-tarih">Randevu tarihi</label>
-                        <input id="asistan-tarih" name="tarih" type="date" value="@bugun" min="@bugun" required>
-                        <button class="card-action" type="button" id="asistan-saat-ara">Uygun saatleri bul</button>
-                        <div id="asistan-saatler" hidden>
-                            <label for="asistan-slot">Veteriner ve saat</label>
-                            <select id="asistan-slot" name="slot" required disabled></select>
-                            <button class="card-action card-action--primary" type="submit">Randevu talebi gönder</button>
-                        </div>
-                    </form>
+                    <button class="card-action" type="button" data-asistan-mod="randevu" aria-controls="asistan-hizli" aria-pressed="false">Randevu al</button>
                 }
-            </fieldset>
-            <p class="pati-asistan-durum" id="asistan-durum" role="status"></p>
-            <div id="asistan-sonuc" aria-live="polite" class="pati-asistan-sonuc"></div>
+            </div>
+        }
+        <section id="asistan-sohbet" aria-label="Aşı takvimi sohbeti">
+            <div class="pati-asistan-mesajlar" id="asistan-mesajlar" role="log" aria-label="Sohbet mesajları">
+                <p class="pati-asistan-mesaj">Evcil hayvanının sonraki dozunu veya aşı geçmişini sorabilirsin.</p>
+            </div>
+            <form asp-controller="PatiAsistani" asp-action="Sor" method="post" id="asistan-soru-formu" class="pati-asistan-soru-formu">
+                <label for="asistan-soru" class="visually-hidden">Asistana sor</label>
+                <input id="asistan-soru" name="soru" type="text" maxlength="@PatiAsistaniSohbeti.SoruUzunlukSiniri"
+                       autocomplete="off" placeholder="@(Model.Count > 0 ? $"{Model[0].Ad} için sonraki aşı ne zaman?" : "Pamuk için sonraki aşı ne zaman?")" required>
+                <button class="card-action card-action--primary" type="submit">Gönder</button>
+            </form>
+            <p id="asistan-sohbet-durum" class="pati-asistan-durum" role="status"></p>
+            @if (Model.Count == 0)
+            {
+                <a class="card-action" asp-action="Duzenle">Evcil hayvan ekle</a>
+            }
+        </section>
+        @if (Model.Count > 0)
+        {
+            <section id="asistan-hizli" aria-label="Hızlı işlemler" hidden>
+                <fieldset class="pati-asistan-alanlar" id="asistan-hizli-alanlar">
+                    <legend class="visually-hidden">Asistan işlemleri</legend>
+                    <label for="asistan-hayvan">Evcil hayvan</label>
+                    <select id="asistan-hayvan" name="evcilHayvanId">
+                        @foreach (var hayvan in Model)
+                        {
+                            <option value="@hayvan.Id">@hayvan.Ad (@hayvan.Tur · @hayvan.Irk)</option>
+                        }
+                    </select>
+                    <form asp-controller="PatiAsistani" asp-action="Asilar" method="get" id="asistan-asi-formu">
+                        <button class="card-action card-action--primary" type="submit">Aşıları göster</button>
+                    </form>
+                    @if (hizmetler.Count > 0)
+                    {
+                        <form asp-controller="PatiAsistani" asp-action="Talep" method="post" id="asistan-randevu-formu"
+                              data-saatler-url="@Url.Action("Saatler", "PatiAsistani")" hidden>
+                            <label for="asistan-hizmet">Hizmet</label>
+                            <select id="asistan-hizmet" name="hizmetId" required>
+                                @foreach (var hizmet in hizmetler)
+                                {
+                                    <option value="@hizmet.Id">@hizmet.Ad · @hizmet.SureDakika dk · @hizmet.Ucret.ToString("C", CultureInfo.GetCultureInfo("tr-TR"))</option>
+                                }
+                            </select>
+                            <label for="asistan-tarih">Randevu tarihi</label>
+                            <input id="asistan-tarih" name="tarih" type="date" value="@bugun" min="@bugun" required>
+                            <button class="card-action" type="button" id="asistan-saat-ara">Uygun saatleri bul</button>
+                            <div id="asistan-saatler" hidden>
+                                <label for="asistan-slot">Veteriner ve saat</label>
+                                <select id="asistan-slot" name="slot" required disabled></select>
+                                <button class="card-action card-action--primary" type="submit">Randevu talebi gönder</button>
+                            </div>
+                        </form>
+                    }
+                </fieldset>
+                <p class="pati-asistan-durum" id="asistan-durum" role="status"></p>
+                <div id="asistan-sonuc" aria-live="polite" class="pati-asistan-sonuc"></div>
+            </section>
         }
     </div>
 </dialog>
