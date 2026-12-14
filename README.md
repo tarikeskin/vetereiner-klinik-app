@@ -221,6 +221,8 @@ Randevu onaylandığında, reddedildiğinde veya tamamlandığında hayvan sahib
 
 Üye panelinin sağ altındaki **Pati Asistanı** sohbetine “Pamuk’un sonraki aşısı ne zaman?” veya “Pamuk’un aşı geçmişini göster” yazılabilir. Asistan, oturumdaki üyeye ait hayvanı bulur ve uygulama içindeki MCP istemcisiyle `asi_takvimi` aracını çağırır. Birden fazla eşleşme varsa üyenin hayvanlarından birini seçmesini ister. Türkçe aşı soruları uygulama içinde yorumlanır. [MCP SDK bellek içi bağlantı örneği](https://csharp.sdk.modelcontextprotocol.io/v2/concepts/transports/transports.html#in-memory-transport)
 
+“Yarın genel muayene için uygun saat var mı?” veya “Haftaya pazartesi Pamuk için aşı randevusu var mı?” gibi sorular `uygun_saatler` aracını çağırır. Sohbet **bugün**, **yarın**, **haftaya pazartesi** ve **21.12.2026** gibi tarihleri İstanbul saatine göre yorumlar. Üye evcil hayvanı, veterineri ve saati görüp **Onayla ve talep gönder** düğmesine bastığında `randevu_olustur` aracı randevuyu **Bekliyor** durumunda kaydeder. Saatin uygunluğu kaydetme sırasında yeniden kontrol edilir.
+
 **Aşı takvimi** ve **Randevu al** bölümlerindeki hızlı işlemler de kullanılabilir. Ayrı bir MCP istemcisini bağlamak için erişim anahtarı **Üye paneli → MCP erişimi** ekranından oluşturulur.
 
 Uygulama `/mcp` adresinde Streamable HTTP üzerinden üç araç sunar. Araçlar hizmet, çalışma takvimi, hasta takibi ve randevu servislerini web panelleriyle paylaşır. [Resmî ASP.NET Core MCP SDK’sı](https://www.nuget.org/packages/ModelContextProtocol.AspNetCore/2.4.1)

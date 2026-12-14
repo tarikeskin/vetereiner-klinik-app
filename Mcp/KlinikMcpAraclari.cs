@@ -14,11 +14,13 @@ public sealed class KlinikMcpAraclari(HizmetKatalogu hizmetler, CalismaTakvimi t
     HastaTakibi hastalar, RandevuIslemleri randevular)
 {
     public const string AsiTakvimiAracAdi = "asi_takvimi";
+    public const string UygunSaatlerAracAdi = "uygun_saatler";
+    public const string RandevuOlusturAracAdi = "randevu_olustur";
     private const string HayvanBulunamadi = "Hesabınızda belirtilen evcil hayvan bulunamadı.";
     private static readonly StringComparer HayvanAdiKarsilastirici =
         StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
 
-    [McpServerTool(Name = "uygun_saatler", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = UygunSaatlerAracAdi, ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Bir hizmet için seçilen tarihteki uygun veterinerleri ve saatleri listeler. Evcil hayvan kimliği verilirse hayvanın kendi randevularıyla çakışan saatler de elenir.")]
     public async Task<UygunSaatSonucu> UygunSaatler(ClaimsPrincipal? uye, CancellationToken iptal,
         [Description("Hizmetin sayısal kimliği.")] int hizmetId,
@@ -74,7 +76,7 @@ public sealed class KlinikMcpAraclari(HizmetKatalogu hizmetler, CalismaTakvimi t
             ?? throw new McpException(HayvanBulunamadi);
     }
 
-    [McpServerTool(Name = "randevu_olustur", Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = RandevuOlusturAracAdi, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
     [Description("Üyenin evcil hayvanı için bekleyen bir randevu talebi oluşturur. Aracı çağırmadan önce kullanıcıdan seçilen hayvan, hizmet, veteriner ve saat için onay alın.")]
     public async Task<RandevuOlusturmaSonucu> RandevuOlustur(ClaimsPrincipal? uye,
         [Description("Üyenin evcil hayvanının sayısal kimliği.")] int evcilHayvanId,

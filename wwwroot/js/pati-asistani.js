@@ -7,6 +7,8 @@
     const gonder = soruFormu.querySelector('button[type="submit"]');
     const mesajlar = panel.querySelector('#asistan-mesajlar');
     const sohbetDurumu = panel.querySelector('#asistan-sohbet-durum');
+    const sohbetRandevusu = panel.querySelector('#asistan-sohbet-randevu');
+    const randevuSablonu = panel.querySelector('#asistan-sohbet-randevu-sablonu');
     const hizliIslemler = panel.querySelector('#asistan-hizli');
     const modlar = panel.querySelectorAll('[data-asistan-mod]');
     let hayvanSecimleri = null;
@@ -52,6 +54,71 @@
         mesajlar.append(mesaj);
     }
 
+    function tarihYaz(tarihMetni) {
+        return tarihBicimi.format(new Date(tarihMetni + 'T00:00:00Z'));
+    }
+
+    function hayvanEtiketi(evcilHayvan) {
+        return `${evcilHayvan.ad} · ${evcilHayvan.tur} · ${evcilHayvan.irk} · ${tarihYaz(evcilHayvan.dogumTarihi)}`;
+    }
+
+    function saatleriDoldur(secim, hekimler) {
+        secim.replaceChildren(new Option('Veteriner ve saat seç', ''));
+        for (const hekim of hekimler) {
+            for (const saat of hekim.saatler) {
+                secim.add(new Option(`${saat} · ${hekim.ad}`, `${hekim.veterinerId}|${saat}`));
+            }
+        }
+    }
+
+    function randevuBaglantisi(yanit) {
+        const baglanti = document.createElement('a');
+        baglanti.href = yanit.headers.get('Location');
+        baglanti.textContent = 'Randevuyu aç';
+        baglanti.className = 'card-action card-action--primary';
+        return baglanti;
+    }
+
+    function sohbetRandevusunuGoster(randevu) {
+        const form = randevuSablonu.content.querySelector('form').cloneNode(true);
+        const formAlanlari = form.querySelector('fieldset');
+        const hayvanSecimi = form.elements.namedItem('evcilHayvanId');
+        form.elements.namedItem('hizmetId').value = randevu.hizmetId;
+        form.elements.namedItem('tarih').value = randevu.tarih;
+        form.querySelector('[data-randevu-ozeti]').textContent = `${randevu.hizmetAdi} · ${tarihYaz(randevu.tarih)}`;
+
+        hayvanSecimi.add(new Option('Evcil hayvan seç', ''));
+        for (const evcilHayvan of randevu.hayvanlar)
+            hayvanSecimi.add(new Option(hayvanEtiketi(evcilHayvan), evcilHayvan.id));
+        if (randevu.evcilHayvanId) hayvanSecimi.value = randevu.evcilHayvanId;
+        saatleriDoldur(form.elements.namedItem('slot'), randevu.veterinerler);
+
+        form.addEventListener('submit', async olay => {
+            olay.preventDefault();
+            if (formAlanlari.disabled || gonder.disabled) return;
+            const formVerisi = new FormData(form);
+            formAlanlari.disabled = true;
+            gonder.disabled = true;
+            for (const dugme of modlar) dugme.disabled = true;
+            sohbetDurumu.textContent = 'Randevu talebi gönderiliyor…';
+            try {
+                const { yanit } = await jsonIstek(form.action, { method: 'POST', body: formVerisi });
+                form.remove();
+                mesajiEkle('Talebin Bekliyor durumunda kaydedildi.');
+                mesajlar.append(randevuBaglantisi(yanit));
+            } catch (hata) {
+                mesajiEkle(hataMesaji(hata));
+            } finally {
+                sohbetDurumu.textContent = '';
+                formAlanlari.disabled = false;
+                gonder.disabled = false;
+                for (const dugme of modlar) dugme.disabled = false;
+                mesajlar.scrollTop = mesajlar.scrollHeight;
+            }
+        });
+        sohbetRandevusu.replaceChildren(form);
+    }
+
     async function sor(soru, hayvanSecimi = null) {
         if (gonder.disabled || !soru.trim()) return;
         const formVerisi = new FormData(soruFormu);
@@ -60,6 +127,7 @@
 
         hayvanSecimleri?.remove();
         hayvanSecimleri = null;
+        sohbetRandevusu.replaceChildren();
         mesajiEkle(hayvanSecimi ? hayvanSecimi.ad : soru, true);
         if (!hayvanSecimi) soruAlani.value = '';
         gonder.disabled = true;
@@ -68,6 +136,7 @@
         try {
             const { veri } = await jsonIstek(soruFormu.action, { method: 'POST', body: formVerisi });
             mesajiEkle(veri.metin);
+            if (veri.randevu) sohbetRandevusunuGoster(veri.randevu);
             if (veri.saglikKayitlari) {
                 const baglanti = document.createElement('a');
                 baglanti.href = veri.saglikKayitlari;
@@ -82,8 +151,7 @@
                     const secenek = document.createElement('button');
                     secenek.type = 'button';
                     secenek.className = 'card-action';
-                    const dogum = tarihBicimi.format(new Date(evcilHayvan.dogumTarihi + 'T00:00:00Z'));
-                    secenek.textContent = `${evcilHayvan.ad} · ${evcilHayvan.tur} · ${evcilHayvan.irk} · ${dogum}`;
+                    secenek.textContent = hayvanEtiketi(evcilHayvan);
                     secenek.addEventListener('click', () => sor(soru, evcilHayvan));
                     hayvanSecimleri.append(secenek);
                 }
@@ -165,7 +233,7 @@
         const liste = document.createElement('ul');
         for (const kayit of kayitlar) {
             const satir = document.createElement('li');
-            satir.textContent = `${kayit.ad} · ${tarihBicimi.format(new Date(tarihAl(kayit) + 'T00:00:00Z'))}`;
+            satir.textContent = `${kayit.ad} · ${tarihYaz(tarihAl(kayit))}`;
             liste.append(satir);
         }
         sonuc.append(liste);
@@ -195,12 +263,7 @@
                 durumYaz('Bu tarihte uygun saat bulunamadı. Başka bir tarih seçebilirsin.');
                 return;
             }
-            slot.add(new Option('Veteriner ve saat seç', ''));
-            for (const hekim of hekimler) {
-                for (const saat of hekim.saatler) {
-                    slot.add(new Option(`${saat} · ${hekim.ad}`, `${hekim.veterinerId}|${saat}`));
-                }
-            }
+            saatleriDoldur(slot, hekimler);
             saatler.hidden = false;
             slot.disabled = false;
         });
@@ -214,11 +277,7 @@
         istek(randevuFormu.action, { method: 'POST', body: formVerisi }, (_, yanit) => {
             secimiTemizle();
             durumYaz('Talebin onaya gönderildi.');
-            const baglanti = document.createElement('a');
-            baglanti.href = yanit.headers.get('Location');
-            baglanti.textContent = 'Randevuyu aç';
-            baglanti.className = 'card-action card-action--primary';
-            sonuc.append(baglanti);
+            sonuc.append(randevuBaglantisi(yanit));
         });
     });
 })();

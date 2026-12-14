@@ -895,6 +895,23 @@ h2 {
 
 .pati-asistan-hayvan-secimleri { display: flex; flex-wrap: wrap; gap: .4rem; }
 
+.pati-asistan-randevu-secimi {
+    margin-top: .65rem;
+    padding: .7rem .8rem;
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    background: var(--forest-deep);
+}
+
+.pati-asistan-randevu-secimi legend {
+    margin-bottom: .2rem;
+    color: var(--eucalyptus);
+    font-size: 1.03rem;
+    font-weight: 700;
+}
+
+.pati-asistan-randevu-secimi p { margin: 0; }
+
 .pati-asistan-soru-formu {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Pipelines;
 using System.Security.Claims;
 using System.Text.Json;
@@ -5,16 +6,43 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using VeterinerKlinigi.Models;
 using VeterinerKlinigi.Services;
 
 namespace VeterinerKlinigi.Mcp;
 
 public sealed class PatiAsistaniMcp(IEnumerable<McpServerTool> araclar, IServiceProvider servisler)
 {
-    public async Task<AsiTakvimiSonucu> AsiTakvimiGetir(ClaimsPrincipal uye, int evcilHayvanId,
-        string hayvanAdi, CancellationToken iptal)
+    public Task<AsiTakvimiSonucu> AsiTakvimiGetir(ClaimsPrincipal uye, int evcilHayvanId,
+        string hayvanAdi, CancellationToken iptal) =>
+        AracCagir<AsiTakvimiSonucu>(uye, KlinikMcpAraclari.AsiTakvimiAracAdi,
+            new() { ["hayvanAdi"] = hayvanAdi, ["evcilHayvanId"] = evcilHayvanId }, iptal);
+
+    public Task<UygunSaatSonucu> UygunSaatleriGetir(ClaimsPrincipal uye, int hizmetId, DateOnly tarih,
+        int? evcilHayvanId, CancellationToken iptal) =>
+        AracCagir<UygunSaatSonucu>(uye, KlinikMcpAraclari.UygunSaatlerAracAdi,
+            new()
+            {
+                ["hizmetId"] = hizmetId,
+                ["tarih"] = tarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["evcilHayvanId"] = evcilHayvanId
+            }, iptal);
+
+    public Task<RandevuOlusturmaSonucu> RandevuOlustur(ClaimsPrincipal uye, RandevuIstegi istek, CancellationToken iptal) =>
+        AracCagir<RandevuOlusturmaSonucu>(uye, KlinikMcpAraclari.RandevuOlusturAracAdi,
+            new()
+            {
+                ["evcilHayvanId"] = istek.EvcilHayvanId,
+                ["hizmetId"] = istek.HizmetId,
+                ["veterinerId"] = istek.VeterinerId,
+                ["tarih"] = istek.Tarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["saat"] = istek.Saat.ToString("HH:mm", CultureInfo.InvariantCulture)
+            }, iptal);
+
+    private async Task<T> AracCagir<T>(ClaimsPrincipal uye, string aracAdi,
+        Dictionary<string, object?> parametreler, CancellationToken iptal) where T : class
     {
-        var arac = araclar.Single(a => a.ProtocolTool.Name == KlinikMcpAraclari.AsiTakvimiAracAdi);
+        var arac = araclar.Single(a => a.ProtocolTool.Name == aracAdi);
         using var sure = CancellationTokenSource.CreateLinkedTokenSource(iptal);
         sure.CancelAfter(TimeSpan.FromSeconds(8));
 
@@ -36,15 +64,17 @@ public sealed class PatiAsistaniMcp(IEnumerable<McpServerTool> araclar, IService
             await using var istemci = await McpClient.CreateAsync(new StreamClientTransport(
                 istemcidenSunucuya.Writer.AsStream(), sunucudanIstemciye.Reader.AsStream()),
                 cancellationToken: sure.Token);
-            var yanit = await istemci.CallToolAsync(KlinikMcpAraclari.AsiTakvimiAracAdi,
-                new Dictionary<string, object?> { ["hayvanAdi"] = hayvanAdi, ["evcilHayvanId"] = evcilHayvanId },
+            var yanit = await istemci.CallToolAsync(aracAdi, parametreler,
                 cancellationToken: sure.Token);
 
-            if (yanit.IsError is true || yanit.StructuredContent is not { } icerik)
-                throw new McpException("Aşı takvimi aracı veri döndürmedi.");
+            if (yanit.IsError is true)
+                throw new PatiAsistaniAracHatasi(yanit.Content.OfType<TextContentBlock>().FirstOrDefault()?.Text
+                    ?? "MCP aracı işlemi tamamlayamadı.");
+            if (yanit.StructuredContent is not { } icerik)
+                throw new McpException("MCP aracı veri döndürmedi.");
 
-            return icerik.Deserialize<AsiTakvimiSonucu>(McpJsonUtilities.DefaultOptions)
-                ?? throw new McpException("Aşı takvimi sonucu okunamadı.");
+            return icerik.Deserialize<T>(McpJsonUtilities.DefaultOptions)
+                ?? throw new McpException("MCP aracının sonucu okunamadı.");
         }
         finally
         {
@@ -54,3 +84,5 @@ public sealed class PatiAsistaniMcp(IEnumerable<McpServerTool> araclar, IService
         }
     }
 }
+
+public sealed class PatiAsistaniAracHatasi(string mesaj) : McpException(mesaj) { }

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol;
+using VeterinerKlinigi.Mcp;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.Services;
 
@@ -13,7 +14,7 @@ namespace VeterinerKlinigi.Controllers;
 [Authorize(Roles = "Üye"), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PatiAsistaniController(HastaTakibi hastalar, HizmetKatalogu hizmetler,
-    CalismaTakvimi takvim, RandevuIslemleri randevular, PatiAsistaniSohbeti sohbet,
+    CalismaTakvimi takvim, PatiAsistaniMcp mcp, PatiAsistaniSohbeti sohbet,
     ILogger<PatiAsistaniController> logger) : ControllerBase
 {
     private string? UyeId => User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -33,17 +34,15 @@ public sealed class PatiAsistaniController(HastaTakibi hastalar, HizmetKatalogu 
             {
                 cevap.Metin,
                 cevap.Secenekler,
+                cevap.Randevu,
                 saglikKayitlari = cevap.EvcilHayvanId is int id
                     ? Url.Action(nameof(EvcilHayvanlarController.Detay), "EvcilHayvanlar", new { id })
                     : null
             });
         }
-        catch (Exception hata) when (hata is McpException or JsonException ||
-            hata is OperationCanceledException && !iptal.IsCancellationRequested)
+        catch (Exception hata) when (McpBaglantiHatasi(hata, iptal))
         {
-            logger.LogWarning(hata, "Pati Asistanı aşı takvimini okuyamadı.");
-            return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                new { hata = "Aşı takvimi şu anda alınamadı. Biraz sonra tekrar dene." });
+            return McpHatasiniBildir(hata, "Bilgiler şu anda alınamadı. Biraz sonra tekrar dene.");
         }
     }
 
@@ -72,15 +71,34 @@ public sealed class PatiAsistaniController(HastaTakibi hastalar, HizmetKatalogu 
 
     [HttpPost("PatiAsistani/Talep")]
     public async Task<IActionResult> Talep([FromForm] int? evcilHayvanId, [FromForm] int? hizmetId,
-        [FromForm] DateOnly? tarih, [FromForm] string? slot)
+        [FromForm] DateOnly? tarih, [FromForm] string? slot, CancellationToken iptal)
     {
-        if (UyeId is not { } uyeId) return Forbid();
+        if (UyeId == null) return Forbid();
         if (!ModelState.IsValid || RandevuIstegi.Formdan(evcilHayvanId, hizmetId, tarih, slot) is not { } istek)
             return BadRequest(new { hata = "Evcil hayvanı, hizmeti, tarihi ve uygun bir saati seç." });
 
-        var sonuc = await randevular.Kaydet(uyeId, id: null, istek);
-        if (sonuc.Hata != null) return Conflict(new { hata = sonuc.Hata });
-        if (sonuc.Id is not int id) return NotFound();
-        return CreatedAtAction(nameof(RandevularController.Detay), "Randevular", new { id }, new { id });
+        try
+        {
+            var sonuc = await mcp.RandevuOlustur(User, istek, iptal);
+            var id = sonuc.RandevuId;
+            return CreatedAtAction(nameof(RandevularController.Detay), "Randevular", new { id }, new { id });
+        }
+        catch (PatiAsistaniAracHatasi hata)
+        {
+            return Conflict(new { hata = hata.Message });
+        }
+        catch (Exception hata) when (McpBaglantiHatasi(hata, iptal))
+        {
+            return McpHatasiniBildir(hata, "Talebin sonucu doğrulanamadı. Randevularım listesini kontrol et.");
+        }
     }
+
+    private IActionResult McpHatasiniBildir(Exception hata, string mesaj)
+    {
+        logger.LogWarning(hata, "Pati Asistanı MCP çağrısını tamamlayamadı.");
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new { hata = mesaj });
+    }
+
+    private static bool McpBaglantiHatasi(Exception hata, CancellationToken iptal) =>
+        hata is McpException or JsonException || hata is OperationCanceledException && !iptal.IsCancellationRequested;
 }

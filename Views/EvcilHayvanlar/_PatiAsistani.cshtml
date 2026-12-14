@@ -28,14 +28,15 @@
                 }
             </div>
         }
-        <section id="asistan-sohbet" aria-label="Aşı takvimi sohbeti">
+        <section id="asistan-sohbet" aria-label="Klinik asistanıyla sohbet">
             <div class="pati-asistan-mesajlar" id="asistan-mesajlar" role="log" aria-label="Sohbet mesajları">
-                <p class="pati-asistan-mesaj">Evcil hayvanının sonraki dozunu veya aşı geçmişini sorabilirsin.</p>
+                <p class="pati-asistan-mesaj">Aşı takvimini veya uygun randevu saatlerini sorabilirsin.</p>
             </div>
+            <div id="asistan-sohbet-randevu"></div>
             <form asp-controller="PatiAsistani" asp-action="Sor" method="post" id="asistan-soru-formu" class="pati-asistan-soru-formu">
                 <label for="asistan-soru" class="visually-hidden">Asistana sor</label>
                 <input id="asistan-soru" name="soru" type="text" maxlength="@PatiAsistaniSohbeti.SoruUzunlukSiniri"
-                       autocomplete="off" placeholder="@(Model.Count > 0 ? $"{Model[0].Ad} için sonraki aşı ne zaman?" : "Pamuk için sonraki aşı ne zaman?")" required>
+                       autocomplete="off" placeholder="Yarın muayene için uygun saat var mı?" required>
                 <button class="card-action card-action--primary" type="submit">Gönder</button>
             </form>
             <p id="asistan-sohbet-durum" class="pati-asistan-durum" role="status"></p>
@@ -44,6 +45,19 @@
                 <a class="card-action" asp-action="Duzenle">Evcil hayvan ekle</a>
             }
         </section>
+        <template id="asistan-sohbet-randevu-sablonu">
+            <form asp-controller="PatiAsistani" asp-action="Talep" method="post" class="pati-asistan-randevu-secimi">
+                <fieldset class="pati-asistan-alanlar">
+                    <legend>Randevu ayrıntıları</legend>
+                    <p data-randevu-ozeti></p>
+                    <input type="hidden" name="hizmetId">
+                    <input type="hidden" name="tarih">
+                    <label>Evcil hayvan<select name="evcilHayvanId" required></select></label>
+                    <label>Veteriner ve saat<select name="slot" required></select></label>
+                    <button class="card-action card-action--primary" type="submit">Onayla ve talep gönder</button>
+                </fieldset>
+            </form>
+        </template>
         @if (Model.Count > 0)
         {
             <section id="asistan-hizli" aria-label="Hızlı işlemler" hidden>

@@ -4,10 +4,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Mcp;
+using VeterinerKlinigi.Models;
 
 namespace VeterinerKlinigi.Services;
 
-public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, PatiAsistaniMcp mcp)
+public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, HizmetKatalogu hizmetler, PatiAsistaniMcp mcp)
 {
     public const int SoruUzunlukSiniri = 400;
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
@@ -18,18 +19,17 @@ public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, PatiAsista
     {
         var metin = NormalMetin(soru);
         var kelimeler = metin.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (kelimeler.Contains("randevu") || kelimeler.Contains("musait"))
-            return new("Uygun veteriner ve saatleri paneldeki Randevu al bölümünden görebilirsin.");
+        if (RandevuSorusu(kelimeler))
+            return await RandevuSaatleriniCevapla(uye, uyeId, soru, metin, secilenHayvanId, iptal);
         if (!kelimeler.Any(AsiSozcugu))
-            return new("Evcil hayvanının aşı takvimini sorabilirsin. Örneğin “Pamuk’un sonraki aşısı ne zaman?”");
+            return new("Aşı takvimini veya uygun randevu saatlerini sorabilirsin. Örneğin “Yarın genel muayene için uygun saat var mı?”");
 
-        var hayvanlar = await hastalar.SahibeAit(uyeId).AsNoTracking().OrderBy(h => h.Ad).ThenBy(h => h.Id)
-            .Select(h => new PatiAsistaniHayvani(h.Id, h.Ad, h.Tur, h.Irk, h.DogumTarihi)).ToListAsync(iptal);
-        if (hayvanlar.Count == 0)
+        var hayvanlar = await HayvanlariGetir(uyeId, iptal);
+        if (hayvanlar.Length == 0)
             return new("Aşı takvimine bakabilmem için önce Üye panelinden evcil hayvanını ekle.");
 
         var eslesenler = hayvanlar.Where(h => AdGeciyor(metin, h.Ad)).ToArray();
-        var adaylar = eslesenler.Length == 0 ? hayvanlar.ToArray() : eslesenler;
+        var adaylar = eslesenler.Length == 0 ? hayvanlar : eslesenler;
         var hayvan = secilenHayvanId is int id
             ? Array.Find(adaylar, h => h.Id == id)
             : eslesenler.Length == 1 ? eslesenler[0] : null;
@@ -54,6 +54,63 @@ public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, PatiAsista
             : SonrakiDozYaniti(takvim);
         return new(metinYaniti, EvcilHayvanId: hayvan.Id);
     }
+
+    private async Task<PatiAsistaniCevabi> RandevuSaatleriniCevapla(ClaimsPrincipal uye, string uyeId, string soru,
+        string metin, int? secilenHayvanId, CancellationToken iptal)
+    {
+        var katalog = hizmetler.Listele();
+        if (katalog.Count == 0) return new("Klinikte henüz randevuya açık bir hizmet yok.");
+
+        var bugun = CalismaTakvimi.Bugun;
+        var tarih = PatiAsistaniRandevuTarihi.Coz(soru, metin, bugun);
+        var hizmetAdaylari = katalog.Where(h => AdGeciyor(metin, h.Ad)).ToArray();
+        if (hizmetAdaylari.Length == 0)
+        {
+            hizmetAdaylari = katalog.Where(h => NormalMetin(h.Ad).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Any(k => k.Length >= 4 && k != "genel" && metin.Contains($" {k} ", StringComparison.Ordinal))).ToArray();
+        }
+        if (hizmetAdaylari.Length != 1 || tarih == null)
+        {
+            var ornekHizmet = hizmetAdaylari.Length == 1 ? hizmetAdaylari[0].Ad : katalog[0].Ad;
+            return new($"Tek bir hizmet ve gün belirtebilir misin? Örneğin “Yarın {ornekHizmet} için uygun saat var mı?”");
+        }
+        if (tarih < bugun) return new("Uygun saatleri bugün veya daha ileri bir tarih için arayabilirim.");
+
+        var hayvanlar = await HayvanlariGetir(uyeId, iptal);
+        var eslesenler = hayvanlar.Where(h => AdGeciyor(metin, h.Ad)).ToArray();
+        var adaylar = eslesenler.Length == 0 ? hayvanlar : eslesenler;
+        var hayvan = secilenHayvanId is int id ? Array.Find(adaylar, h => h.Id == id) :
+            eslesenler.Length == 1 ? eslesenler[0] : null;
+        if (hayvan == null && (eslesenler.Length > 1 || secilenHayvanId.HasValue))
+            return new("Uygun saatleri hangi evcil hayvan için kontrol edeyim?", adaylar);
+
+        var hizmet = hizmetAdaylari[0];
+        var saatler = await mcp.UygunSaatleriGetir(uye, hizmet.Id, tarih.Value, hayvan?.Id, iptal);
+        var tarihMetni = TarihiYaz(saatler.Tarih);
+        if (saatler.Veterinerler.Count == 0)
+            return new($"{tarihMetni} günü {hizmet.Ad} için uygun saat bulunamadı. Başka bir gün sorabilirsin.");
+
+        if (adaylar.Length == 0)
+        {
+            var ornekSaatler = saatler.Veterinerler.SelectMany(h => h.Saatler.Select(s => $"• {s} · {h.Ad}")).Take(6);
+            return new($"{tarihMetni} günü {hizmet.Ad} için ilk uygun saatler\n{string.Join("\n", ornekSaatler)}\nTalep göndermek için bir evcil hayvan ekle.");
+        }
+
+        var randevu = new PatiAsistaniRandevuSecimi(hizmet.Id, hizmet.Ad, saatler.Tarih, saatler.Veterinerler,
+            hayvan == null ? adaylar : [hayvan], hayvan?.Id);
+        var saatSayisi = saatler.Veterinerler.Sum(h => h.Saatler.Count);
+        return new($"{tarihMetni} günü {hizmet.Ad} için {saatSayisi} uygun saat seçeneği var. Aşağıdan birini seçebilirsin.",
+            Randevu: randevu);
+    }
+
+    private Task<PatiAsistaniHayvani[]> HayvanlariGetir(string uyeId, CancellationToken iptal) =>
+        hastalar.SahibeAit(uyeId).AsNoTracking().OrderBy(h => h.Ad).ThenBy(h => h.Id)
+            .Select(h => new PatiAsistaniHayvani(h.Id, h.Ad, h.Tur, h.Irk, h.DogumTarihi)).ToArrayAsync(iptal);
+
+    private static bool RandevuSorusu(string[] kelimeler) =>
+        kelimeler.Any(k => k.StartsWith("randevu", StringComparison.Ordinal) || k.StartsWith("musait", StringComparison.Ordinal)) ||
+        (kelimeler.Contains("uygun") || kelimeler.Contains("bos")) &&
+        kelimeler.Any(k => k.StartsWith("saat", StringComparison.Ordinal) || k.StartsWith("veteriner", StringComparison.Ordinal));
 
     private static string SonrakiDozYaniti(AsiTakvimiSonucu takvim)
     {
@@ -118,5 +175,7 @@ public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, PatiAsista
 }
 
 public sealed record PatiAsistaniHayvani(int Id, string Ad, string Tur, string Irk, DateOnly DogumTarihi);
+public sealed record PatiAsistaniRandevuSecimi(int HizmetId, string HizmetAdi, DateOnly Tarih,
+    IReadOnlyList<HekimSaatleri> Veterinerler, IReadOnlyList<PatiAsistaniHayvani> Hayvanlar, int? EvcilHayvanId);
 public sealed record PatiAsistaniCevabi(string Metin, IReadOnlyList<PatiAsistaniHayvani>? Secenekler = null,
-    int? EvcilHayvanId = null);
+    int? EvcilHayvanId = null, PatiAsistaniRandevuSecimi? Randevu = null);
