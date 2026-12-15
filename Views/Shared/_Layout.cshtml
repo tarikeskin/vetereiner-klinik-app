@@ -20,6 +20,7 @@
     }
 </head>
 <body class="@(ViewData["HesapEkrani"] is true ? "auth-page" : null)">
+<partial name="_KlinikArkaPlani" />
 <header class="site-header"><nav class="wrap site-nav" aria-label="Ana menü">
     <a class="brand" asp-controller="@(oturumAcik ? "Home" : "Hesap")" asp-action="@(oturumAcik ? "Index" : "Giris")">
         <span class="brandmark" aria-hidden="true"><span class="paw-icon"></span></span>

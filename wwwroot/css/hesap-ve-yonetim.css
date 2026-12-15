@@ -6,17 +6,49 @@
 }
 
 .auth-stage {
-    position: relative;
-    isolation: isolate;
     display: flow-root;
 }
 
-.auth-backdrop {
+.clinic-backdrop {
     position: fixed;
-    inset: 72px 0 0;
+    inset: 0;
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
+}
+
+.drift-left, .drift-right {
+    position: absolute;
+    inset: 72px 0 0;
+}
+
+.panel-backdrop {
+    background:
+        radial-gradient(ellipse at 2% 30%, #226546, transparent 48%),
+        radial-gradient(ellipse at 94% 96%, #165048, transparent 51%),
+        linear-gradient(135deg, #0c2820, #0d211d 58%, #123929);
+}
+
+.clinic-backdrop::before,
+.hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: .35;
+}
+
+.clinic-backdrop::before {
+    background:
+        radial-gradient(ellipse at 95% 18%, #3b7950, transparent 54%),
+        radial-gradient(ellipse at 12% 100%, #426b3e, transparent 55%),
+        linear-gradient(145deg, #102c27, #214c35 60%, #102e24);
+}
+
+.hero::before {
+    background:
+        radial-gradient(ellipse at 80% 85%, #418a59, transparent 62%),
+        linear-gradient(130deg, #154236, #256749);
 }
 
 .auth-drift {
@@ -93,12 +125,17 @@
     font-size: 1.75rem;
 }
 
-.auth-drift--art {
-    width: clamp(3.25rem, 6.25vw, 7rem);
-    aspect-ratio: 1;
+.auth-drift--art,
+.poster::before,
+.poster::after {
     background-image: url("../images/klinik-arka-plan-objeleri.webp");
     background-repeat: no-repeat;
     background-size: 200% 200%;
+    aspect-ratio: 1;
+}
+
+.auth-drift--art {
+    width: clamp(3.25rem, 6.25vw, 7rem);
     opacity: .66;
 }
 
@@ -184,6 +221,152 @@
     border: 1px solid #a3c4bc67;
     border-radius: 50%;
 }
+
+.auth-drift--heart {
+    top: 38%;
+    left: 8%;
+    --drift-x: -3vw;
+    --drift-y: 15px;
+    --drift-angle: -12deg;
+    --drift-duration: 12s;
+    --drift-delay: -7s;
+    width: clamp(1.65rem, 2.9vw, 3.4rem);
+    aspect-ratio: 1;
+    color: var(--forest-deep);
+    opacity: .7;
+}
+
+.auth-drift--heart::before,
+.auth-drift--heart::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 10%;
+    width: 50%;
+    height: 80%;
+    border-radius: 100vw 100vw 0 0;
+    background: var(--terracotta);
+    transform-origin: left bottom;
+    rotate: -45deg;
+}
+
+.auth-drift--heart::after {
+    left: 0;
+    transform-origin: right bottom;
+    rotate: 45deg;
+}
+
+.auth-drift--heart .paw-icon { z-index: 1; width: 50%; translate: 0 -12%; }
+
+.auth-drift--paw-print {
+    top: 55%;
+    left: 9%;
+    --drift-x: -2.5vw;
+    --drift-y: -18px;
+    --drift-angle: 19deg;
+    --drift-duration: 11s;
+    --drift-delay: -1s;
+    font-size: clamp(.9rem, 1.45vw, 1.65rem);
+}
+
+.auth-drift--bandage {
+    top: 32%;
+    right: 7%;
+    --drift-x: 3vw;
+    --drift-y: -15px;
+    --drift-angle: 36deg;
+    --drift-duration: 15s;
+    --drift-delay: -9s;
+    width: clamp(2rem, 3.4vw, 4rem);
+    aspect-ratio: 2.5;
+    border-radius: 50vw;
+    color: #e6a583;
+    background:
+        linear-gradient(currentColor, currentColor) center / 37% 70% no-repeat,
+        radial-gradient(circle, #402b22 19%, transparent 25%) 0 0 / 10% 25%,
+        var(--terracotta);
+    opacity: .58;
+}
+
+.auth-drift--ball {
+    top: 61%;
+    right: 4%;
+    --drift-x: -3vw;
+    --drift-y: 20px;
+    --drift-angle: -32deg;
+    --drift-duration: 10s;
+    --drift-delay: -3s;
+    width: clamp(1.4rem, 2.5vw, 2.8rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: #e1e9b5;
+    background:
+        radial-gradient(circle at -27% 50%, transparent 34%, currentColor 35% 38%, transparent 39%),
+        radial-gradient(circle at 127% 50%, transparent 34%, currentColor 35% 38%, transparent 39%),
+        linear-gradient(145deg, #afcb77, #61945c);
+    opacity: .62;
+}
+
+/* Çizimleri içerik sütununun iki yanındaki boşluklara yerleştir. */
+.panel-backdrop .drift-left,
+.panel-backdrop .drift-right {
+    --sway: clamp(.35rem, 8vw - 6.3rem, 3.5rem);
+    width: clamp(3rem, (100% - var(--content-width)) / 2, 28rem);
+}
+
+.panel-backdrop .drift-left { right: auto; }
+.panel-backdrop .drift-right { left: auto; }
+
+.panel-backdrop .auth-drift {
+    inset: var(--level) auto auto calc(50% + var(--offset, 0) * var(--sway));
+    translate: -50% -50%;
+    rotate: var(--drift-angle, 0deg);
+    animation-name: panel-float;
+    animation-direction: normal;
+}
+
+.panel-backdrop .auth-drift--art {
+    width: min(67%, 7.5rem);
+    opacity: .57;
+}
+
+.panel-backdrop .auth-drift--stethoscope { --level: 15%; --offset: -.55; --drift-angle: -12deg; }
+.panel-backdrop .auth-drift--spark-left { --level: 29%; --offset: 1.75; }
+.panel-backdrop .auth-drift--paw { --level: 44%; --offset: .45; font-size: clamp(1.3rem, 2.7vw, 3.1rem); }
+.panel-backdrop .auth-drift--capsule { --level: 64%; --offset: -1.45; width: min(48%, 3.3rem); height: auto; aspect-ratio: 2.4; }
+.panel-backdrop .auth-drift--bone { --level: 83%; --offset: 1.15; width: min(65%, 6.4rem); }
+.panel-backdrop .auth-drift--bubble { --level: 94%; --offset: -1.8; }
+.panel-backdrop .auth-drift--leaf { --level: 13%; --offset: -.3; }
+.panel-backdrop .auth-drift--cross { --level: 33%; --offset: 1.2; font-size: clamp(1.25rem, 2.5vw, 2.8rem); }
+.panel-backdrop .auth-drift--bowl { --level: 53%; --offset: -.75; }
+.panel-backdrop .auth-drift--spark-right { --level: 69%; --offset: -1.5; }
+.panel-backdrop .auth-drift--orbit { --level: 89%; --offset: 3.5; opacity: .45; }
+.panel-backdrop .auth-drift--small-paw { --level: 86%; --offset: .2; font-size: clamp(1.1rem, 2.3vw, 2.4rem); }
+.panel-backdrop .auth-drift--heart { --level: 31%; --offset: -1.65; }
+.panel-backdrop .auth-drift--paw-print { --level: 54%; --offset: 1.65; }
+.panel-backdrop .auth-drift--bandage { --level: 24%; --offset: -1.65; }
+.panel-backdrop .auth-drift--ball { --level: 68%; --offset: 1.3; }
+
+.paw-trail {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    display: flex;
+    justify-content: space-between;
+    width: min(46%, 31rem);
+    translate: -50% 0;
+    rotate: -14deg;
+    color: var(--eucalyptus);
+    font-size: clamp(.7rem, 1.4vw, 1.65rem);
+}
+
+.paw-trail .paw-icon { rotate: 63deg; opacity: .12; }
+.paw-trail .paw-icon:nth-child(even) { translate: 0 115%; rotate: 81deg; }
+.paw-trail .paw-icon:nth-child(2) { animation-delay: .6s; }
+.paw-trail .paw-icon:nth-child(3) { animation-delay: 1.2s; }
+.paw-trail .paw-icon:nth-child(4) { animation-delay: 1.8s; }
+.paw-trail .paw-icon:nth-child(5) { animation-delay: 2.4s; }
+.paw-trail .paw-icon:nth-child(6) { animation-delay: 3s; }
 
 .auth-shell {
     display: grid;
@@ -608,6 +791,91 @@
     }
 }
 
+@keyframes panel-float {
+    0%, 100% { transform: translate3d(calc(-1 * var(--sway)), 0, 0) rotate(-9deg); }
+    25% { transform: translate3d(0, -1.1rem, 0) rotate(3deg); }
+    50% { transform: translate3d(var(--sway), 0, 0) rotate(10deg); }
+    75% { transform: translate3d(0, .9rem, 0) rotate(-2deg); }
+}
+
+@keyframes forest-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes paw-step {
+    0%, 62%, 100% { opacity: .04; scale: .86; }
+    5%, 20% { opacity: .23; scale: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .clinic-backdrop::before { animation: forest-fade 6.5s ease-in-out -1.5s infinite alternate; }
+    .hero::before { animation: forest-fade 8s ease-in-out -4s infinite alternate-reverse; }
+    .paw-trail .paw-icon {
+        animation-name: paw-step;
+        animation-duration: 9s;
+        animation-iteration-count: infinite;
+        animation-fill-mode: backwards;
+    }
+}
+
+@media (max-width: 1600px) {
+    .panel-backdrop .auth-drift--spark-left { --level: 4%; }
+    .panel-backdrop .auth-drift--spark-right { --level: 95%; }
+    .panel-backdrop .auth-drift--leaf { --level: 10%; }
+    .panel-backdrop .auth-drift--cross { --level: 36%; }
+    .panel-backdrop .auth-drift--bandage { width: min(72%, 3rem); }
+}
+
+@media (max-width: 1250px) {
+    .panel-backdrop .auth-drift--orbit { display: none; }
+    .panel-backdrop .auth-drift { --offset: 0; }
+    .auth-backdrop .auth-drift--heart,
+    .auth-backdrop .auth-drift--ball {
+        width: min(3.1vw, 2rem);
+        --drift-x: .25vw;
+        --drift-y: 3.5rem;
+    }
+    .auth-backdrop .auth-drift--heart { left: .3vw; }
+    .auth-backdrop .auth-drift--ball { right: .6vw; }
+}
+
+@media (max-width: 700px), (max-height: 540px) {
+    .panel-backdrop .drift-left, .panel-backdrop .drift-right { opacity: .65; }
+    .panel-backdrop .auth-drift--bubble, .panel-backdrop .auth-drift--spark { display: none; }
+}
+
+@media (max-width: 700px) {
+    .panel-backdrop .drift-left,
+    .panel-backdrop .drift-right {
+        width: clamp(4.5rem, 22vw, 6rem);
+        --sway: .65rem;
+    }
+    .panel-backdrop .auth-drift--stethoscope { --level: 59%; }
+    .panel-backdrop .auth-drift--leaf { --level: 72%; }
+    .panel-backdrop .auth-drift--heart { --level: 71%; }
+    .panel-backdrop .auth-drift--paw-print { --level: 93%; }
+    .panel-backdrop .auth-drift--bandage { --level: 41%; width: 2.3rem; }
+    .panel-backdrop .auth-drift--ball { --level: 62%; }
+    .panel-backdrop .auth-drift--capsule, .panel-backdrop .auth-drift--cross { display: none; }
+    .paw-trail { bottom: 15%; font-size: .9rem; }
+
+    .poster::before, .poster::after {
+        content: "";
+        position: absolute;
+        width: clamp(2.4rem, 12vw, 4rem);
+        opacity: .62;
+        --sway: .45rem;
+    }
+    .poster::before { top: 11%; left: 3.5%; rotate: -16deg; }
+    .poster::after { bottom: 14%; right: 7%; background-position: left bottom; rotate: 19deg; }
+}
+
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+    .poster::before { animation: panel-float 13s ease-in-out -6s infinite; }
+    .poster::after { animation: panel-float 11s ease-in-out -2s infinite reverse; }
+}
+
 @media (min-width: 701px) and (max-height: 900px) {
     .auth-shell--signup { margin-block: 3vh; }
     .auth-shell--signup .auth-panel { padding-block: 3.5vh; }
@@ -636,7 +904,7 @@
 }
 
 @media (max-width: 700px) {
-    .auth-backdrop { inset-block-start: 64px; }
+    .drift-left, .drift-right { inset-block-start: 64px; }
     .auth-drift--paw { top: .55rem; left: 5%; --drift-x: 8vw; --drift-y: 5px; font-size: 1.45rem; }
     .auth-drift--cross { top: .7rem; right: 13%; --drift-x: -7vw; --drift-y: -5px; font-size: 1.25rem; }
     .auth-drift--spark { width: .65rem; }
@@ -657,7 +925,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .auth-media img, .auth-panel, .auth-float, .auth-drift, .dashboard-banner, .dashboard-link, .dashboard-catalog { animation: none; }
+    .auth-media img, .auth-panel, .auth-float, .clinic-backdrop .auth-drift, .dashboard-banner, .dashboard-link, .dashboard-catalog { animation: none; }
     .auth-switch a, .auth-field input, .auth-submit span, .dashboard-link, .dashboard-arrow, .catalog-service { transition: none; }
     .auth-submit:hover span, .dashboard-link:hover, .dashboard-link:hover .dashboard-arrow { transform: none; }
 }

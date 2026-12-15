@@ -3,6 +3,7 @@
 }
 
 :root {
+    --content-width: 1160px;
     --ink: #d6e4d9;
     --charcoal: #262626;
     --forest: #2e5a44;
@@ -31,6 +32,7 @@
 }
 
 body {
+    isolation: isolate;
     margin: 0;
     min-height: 100vh;
     background: radial-gradient(ellipse at 95% 0%, #2e5a444f, transparent 38rem), var(--paper);
@@ -48,7 +50,7 @@ a:hover {
 }
 
 .wrap {
-    width: min(1160px, 92%);
+    width: min(var(--content-width), 92%);
     margin-inline: auto;
 }
 
@@ -196,7 +198,7 @@ a.site-identity:hover, a.site-identity:focus-visible { background: var(--mint); 
     overflow: hidden;
     margin-top: 24px;
     border-radius: 32px;
-    background: linear-gradient(115deg, var(--forest-deep), #365e4d);
+    background: linear-gradient(115deg, #172f29, #25463c);
 }
 
 .intro {

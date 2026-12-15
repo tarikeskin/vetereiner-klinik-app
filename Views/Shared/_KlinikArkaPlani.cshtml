@@ -1,0 +1,32 @@
+@{ var hesapEkrani = ViewData["HesapEkrani"] is true; }
+<div class="clinic-backdrop @(hesapEkrani ? "auth-backdrop" : "panel-backdrop")" aria-hidden="true">
+    <div class="drift-left">
+        <span class="auth-drift auth-drift--art auth-drift--stethoscope"></span>
+        <span class="auth-drift auth-drift--spark auth-drift--spark-left"></span>
+        <span class="auth-drift auth-drift--heart"><span class="paw-icon"></span></span>
+        <span class="auth-drift auth-drift--paw"><span class="paw-icon"></span></span>
+        <span class="auth-drift auth-drift--paw-print"><span class="paw-icon"></span></span>
+        <span class="auth-drift auth-drift--capsule"></span>
+        <span class="auth-drift auth-drift--art auth-drift--bone"></span>
+        <span class="auth-drift auth-drift--bubble"></span>
+    </div>
+    <div class="drift-right">
+        <span class="auth-drift auth-drift--art auth-drift--leaf"></span>
+        <span class="auth-drift auth-drift--bandage"></span>
+        <span class="auth-drift auth-drift--cross">✚</span>
+        <span class="auth-drift auth-drift--art auth-drift--bowl"></span>
+        <span class="auth-drift auth-drift--ball"></span>
+        <span class="auth-drift auth-drift--spark auth-drift--spark-right"></span>
+        <span class="auth-drift auth-drift--orbit"></span>
+        <span class="auth-drift auth-drift--small-paw"><span class="paw-icon"></span></span>
+    </div>
+    @if (!hesapEkrani)
+    {
+        <div class="paw-trail">
+            @for (var iz = 0; iz < 6; iz++)
+            {
+                <span class="paw-icon"></span>
+            }
+        </div>
+    }
+</div>
