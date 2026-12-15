@@ -20,7 +20,7 @@
         <span class="auth-drift auth-drift--bubble"></span>
     </div>
 
-    <section class="auth-shell" aria-labelledby="hesap-baslik">
+    <section class="auth-shell @(kayit ? "auth-shell--signup" : null)" aria-labelledby="hesap-baslik">
         <div class="auth-media" aria-hidden="true">
             <img src="~/images/klinik-dostlari-illustrasyon.webp" asp-append-version="true" alt=""
                  width="1254" height="1254" fetchpriority="high">
@@ -38,6 +38,10 @@
 
             <form class="auth-form" method="post" asp-action="@(kayit ? "Kayit" : "Giris")">
                 <div asp-validation-summary="ModelOnly" role="alert"></div>
+                @if (kayit)
+                {
+                    <partial name="_KullaniciAdi" model="new KullaniciAdiFormu()" />
+                }
                 <div class="auth-field">
                     <label asp-for="Email"></label>
                     <input asp-for="Email" autocomplete="@(kayit ? "email" : "username")" inputmode="email"

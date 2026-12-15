@@ -88,6 +88,21 @@ public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Contr
     }
 
     [HttpPost]
+    public async Task<IActionResult> HazirlikNotu([FromRoute] int id, [FromForm] string? hazirlikNotu)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+
+        var sonuc = await islemler.HazirlikNotunuKaydet(KullaniciId, Admin, id, hazirlikNotu);
+        if (sonuc.Bulunamadi) return NotFound();
+        if (sonuc.Hata != null) TempData["RandevuHatasi"] = sonuc.Hata;
+        else TempData["RandevuMesaji"] = string.IsNullOrWhiteSpace(hazirlikNotu)
+            ? "Randevu öncesi hazırlık notu kaldırıldı."
+            : "Randevu öncesi hazırlık notu kaydedildi.";
+
+        return RedirectToAction(nameof(Detay), new { id });
+    }
+
+    [HttpPost]
     public async Task<IActionResult> Tamamla([FromRoute] int id, [FromForm] string? muayeneNotu)
     {
         var sonuc = await islemler.Tamamla(KullaniciId, Admin, id, muayeneNotu);

@@ -21,6 +21,13 @@
                     <span class="card-action-icon" aria-hidden="true">↗</span> Randevuyu aç
                     <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span>
                 </a>
+                @if (!yonetim && !string.IsNullOrWhiteSpace(randevu.HazirlikNotu))
+                {
+                    <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id" asp-fragment="hazirlik-notu-baslik">
+                        <span class="card-action-icon" aria-hidden="true">≡</span> Hazırlık notunu gör
+                        <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span>
+                    </a>
+                }
                 @if (yonetim && randevu.Durum == RandevuDurumu.Onaylandi)
                 {
                     <a class="card-action card-action--primary" asp-action="Detay" asp-route-id="@randevu.Id" asp-fragment="muayene-form-baslik">

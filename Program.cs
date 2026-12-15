@@ -18,9 +18,11 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAuthenticatedUser().RequireRole("Üye"));
 builder.Services.AddDbContext<KlinikDb>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Klinik") ?? "Data Source=klinik.db"));
+builder.Services.AddSingleton<ILookupNormalizer, KullaniciAdiNormallestirici>();
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
+    options.User.AllowedUserNameCharacters += "çÇğĞıİöÖşŞüÜ ";
     options.Password.RequiredLength = 8;
 }).AddEntityFrameworkStores<KlinikDb>();
 builder.Services.AddAuthentication()
@@ -34,6 +36,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+builder.Services.AddScoped<OturumBilgileri>();
 builder.Services.AddScoped<HizmetKatalogu>();
 builder.Services.AddScoped<CalismaTakvimi>();
 builder.Services.AddScoped<HastaTakibi>();

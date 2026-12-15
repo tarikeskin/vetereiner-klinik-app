@@ -1,0 +1,9 @@
+@model Randevu
+
+@if (!string.IsNullOrWhiteSpace(Model.HazirlikNotu))
+{
+    <section class="patient-panel" aria-labelledby="hazirlik-notu-baslik">
+        <h2 id="hazirlik-notu-baslik">@(User.IsInRole("Üye") ? "Doktorunuzun randevu öncesi istekleri" : "Randevu öncesi hazırlık notu")</h2>
+        <p class="hazirlik-notu">@Model.HazirlikNotu</p>
+    </section>
+}

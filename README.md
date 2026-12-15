@@ -8,9 +8,9 @@ Pati Randevu, bir veteriner kliniğinin hizmetlerini, hekim çalışma programla
 
 | Rol | Başlıca işlemler |
 | --- | --- |
-| Admin | Hizmet kataloğu, klinik saatleri, hekim hesapları, aşı kayıtları, randevu yönetimi ve raporlar |
-| Veteriner | Atanmış randevulara onay veya ret verme, randevuyu tamamlama ve muayene notu girme |
-| Üye | Kendi hayvanlarını ve randevularını yönetme, sağlık kayıtlarını ve bildirimleri görüntüleme, MCP erişimi |
+| Admin | Hizmet kataloğu, klinik saatleri, hekim hesapları, aşı kayıtları, randevu yönetimi, hazırlık notları ve raporlar |
+| Veteriner | Atanmış randevulara onay veya ret verme, hazırlık notu yazma, randevuyu tamamlama ve muayene notu girme |
+| Üye | Kendi hayvanlarını ve randevularını yönetme, hazırlık notlarını, sağlık kayıtlarını ve bildirimleri görüntüleme, MCP erişimi |
 
 ![Pati Randevu giriş ekranı](docs/ekran-goruntuleri/giris.png)
 
@@ -26,6 +26,8 @@ dotnet run --launch-profile http
 ```
 
 İlk açılışta EF Core migration’ları uygulanır, proje klasöründe `klinik.db` oluşur ve üç örnek hizmet eklenir. Giriş ekranından e-posta ve parolanızla oturum açın veya **Üye ol** bağlantısını kullanın. Oturum açınca rolünüze ait panel açılır. [Uygulamayı açın](http://localhost:5192)
+
+Üyeler kayıt sırasında kullanıcı adı seçebilir ve üst menüdeki kalem simgesiyle adlarını değiştirebilir. Ad alanı boşsa menüde e-posta adresinin `@` işaretinden önceki kısmı görünür. Veteriner hesabında üst menü, hekim kaydındaki adı **Dr. Ad Soyad** biçiminde gösterir.
 
 ### Ders sunumu için yönetici hesabı
 
@@ -80,6 +82,7 @@ erDiagram
         int SureDakika
         decimal Ucret
         int Durum
+        string HazirlikNotu
         string MuayeneNotu
         datetime TamamlanmaZamani
     }
@@ -206,6 +209,10 @@ Randevu, hizmetin süresini ve ücretini kayıt anındaki değerleriyle saklar. 
 Üye gelecekteki bekleyen taleplerini düzenleyebilir veya silebilir. Yönetici, **Düzenle** ile tamamlanmamış bir randevunun hizmetini, veterinerini, tarihini, saatini veya aynı üyeye ait evcil hayvanı değiştirebilir. Uygunluk kaydetme sırasında tekrar kontrol edilir. Yönetici **Sil** işlemini onayladığında randevu, varsa muayene kaydı ve uygulama içi bildirimleri kaldırılır.
 
 ![Yönetici panelinde farklı randevu durumları ve yönetim düğmeleri](docs/ekran-goruntuleri/randevu-yonetimi.png)
+
+## Randevu öncesi hazırlık notu
+
+Yönetici ve randevuya atanmış veteriner, henüz başlamamış bekleyen veya onaylı randevunun ayrıntılarından **Randevu öncesi hazırlık notu** yazabilir. Notu güncellemek için metni düzenleyip kaydeder, kaldırmak için alanı boş bırakıp kaydeder. Hayvan sahibi notu **Randevularım → Hazırlık notunu gör** bağlantısıyla açar. Hazırlık ve muayene notları ayrı alanlarda saklanır.
 
 ## Muayene notu ve bildirimler
 

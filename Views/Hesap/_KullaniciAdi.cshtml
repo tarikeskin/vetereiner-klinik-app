@@ -1,0 +1,8 @@
+@model KullaniciAdiFormu
+<div class="auth-field">
+    <label asp-for="KullaniciAdi"></label>
+    <input asp-for="KullaniciAdi" autocomplete="nickname" placeholder="Örn. emre.yılmaz"
+           maxlength="@KullaniciAdiFormu.AzamiUzunluk" aria-describedby="ad-ipucu ad-hatasi">
+    <small id="ad-ipucu">Boş bırakırsan e-posta adresinin @@ işaretinden önceki kısmı görünür.</small>
+    <span asp-validation-for="KullaniciAdi" id="ad-hatasi"></span>
+</div>

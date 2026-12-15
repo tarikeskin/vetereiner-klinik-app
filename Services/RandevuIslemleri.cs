@@ -134,6 +134,24 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim, HastaTa
         return new(id);
     }
 
+    public async Task<RandevuIslemSonucu> HazirlikNotunuKaydet(string kullaniciId, bool admin, int id, string? hazirlikNotu)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var randevu = await Yonetilebilen(kullaniciId, admin).SingleOrDefaultAsync(r => r.Id == id);
+        if (randevu == null) return new(null);
+        if (!randevu.HazirlikNotuDuzenlenebilir(CalismaTakvimi.KlinikZamani))
+            return new(id, "Hazırlık notunu düzenlemek için henüz başlamamış, bekleyen veya onaylı bir randevu seçin.");
+
+        var not = hazirlikNotu?.Trim();
+        if (not is { Length: > Randevu.HazirlikNotuAzamiUzunluk })
+            return new(id, $"Hazırlık notunu {Randevu.HazirlikNotuAzamiUzunluk} karakterle sınırlandırın.");
+
+        randevu.HazirlikNotu = string.IsNullOrEmpty(not) ? null : not;
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return new(id);
+    }
+
     public async Task<RandevuIslemSonucu> Tamamla(string kullaniciId, bool admin, int id, string? muayeneNotu)
     {
         await using var transaction = await db.Database.BeginTransactionAsync();

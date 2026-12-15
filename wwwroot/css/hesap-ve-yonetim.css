@@ -608,6 +608,13 @@
     }
 }
 
+@media (min-width: 701px) and (max-height: 900px) {
+    .auth-shell--signup { margin-block: 3vh; }
+    .auth-shell--signup .auth-panel { padding-block: 3.5vh; }
+    .auth-shell--signup h1 { margin-block: 1.1rem; }
+    .auth-shell--signup .auth-form { gap: .75rem; }
+}
+
 @media (max-width: 1100px) {
     .auth-drift--art {
         width: clamp(1.8rem, 5vw, 2.75rem);

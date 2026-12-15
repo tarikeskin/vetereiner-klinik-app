@@ -440,6 +440,10 @@ namespace VeterinerKlinigi.Data.Migrations
                     b.Property<int>("EvcilHayvanId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("HazirlikNotu")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("HizmetId")
                         .HasColumnType("INTEGER");
 

@@ -12,6 +12,7 @@ public enum RandevuDurumu
 
 public sealed class Randevu
 {
+    public const int HazirlikNotuAzamiUzunluk = 2000;
     public const int MuayeneNotuAzamiUzunluk = 3000;
 
     public int Id { get; set; }
@@ -26,6 +27,8 @@ public sealed class Randevu
     public int SureDakika { get; set; }
     public decimal Ucret { get; set; }
     public RandevuDurumu Durum { get; set; }
+    [MaxLength(HazirlikNotuAzamiUzunluk)]
+    public string? HazirlikNotu { get; set; }
     [MaxLength(MuayeneNotuAzamiUzunluk)]
     public string? MuayeneNotu { get; set; }
     public DateTime? TamamlanmaZamani { get; set; }
@@ -41,6 +44,9 @@ public sealed class Randevu
     public bool UyeDuzenleyebilir(DateTime simdi) => Durum == RandevuDurumu.Bekliyor && Baslangic > simdi;
 
     public bool YonetimDuzenleyebilir => Durum != RandevuDurumu.Tamamlandi;
+
+    public bool HazirlikNotuDuzenlenebilir(DateTime simdi) =>
+        (Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi) && Baslangic > simdi;
 
     public bool MuayeneNotuEklenebilir => Durum == RandevuDurumu.Tamamlandi && string.IsNullOrWhiteSpace(MuayeneNotu);
 }

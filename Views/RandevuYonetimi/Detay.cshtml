@@ -4,6 +4,7 @@
     ViewData["Title"] = "Randevu ayrıntıları";
     var admin = User.IsInRole("Admin");
     var notEkliyor = Model.MuayeneNotuEklenebilir;
+    var simdi = CalismaTakvimi.KlinikZamani;
 }
 
 <section class="section patient-area detail-view" aria-labelledby="randevu-yonetim-detay-baslik">
@@ -33,10 +34,28 @@
         </div>
     }
 
+    @if (Model.HazirlikNotuDuzenlenebilir(simdi))
+    {
+        <form asp-action="HazirlikNotu" asp-route-id="@Model.Id" method="post" class="patient-panel randevu-notu-formu" aria-labelledby="hazirlik-notu-baslik">
+            <h2 id="hazirlik-notu-baslik">Randevu öncesi hazırlık notu</h2>
+            <label for="hazirlikNotu">Randevuya gelmeden önce istenenler</label>
+            <textarea id="hazirlikNotu" name="hazirlikNotu" rows="4" maxlength="@Randevu.HazirlikNotuAzamiUzunluk"
+                      aria-describedby="hazirlik-notu-bilgi">@Model.HazirlikNotu</textarea>
+            <small id="hazirlik-notu-bilgi">Üye bu notu randevu ayrıntılarında görür. Notu kaldırmak için alanı boş bırakıp kaydedin.</small>
+            <button class="card-action card-action--primary" type="submit">
+                <span class="card-action-icon" aria-hidden="true">✓</span> Hazırlık notunu kaydet
+            </button>
+        </form>
+    }
+    else
+    {
+        <partial name="_RandevuHazirlikNotu" model="Model" />
+    }
+
     @if (Model.Durum == RandevuDurumu.Bekliyor)
     {
         <form asp-action="Karar" asp-route-id="@Model.Id" method="post" class="card-actions">
-            @if (Model.Baslangic > CalismaTakvimi.KlinikZamani)
+            @if (Model.Baslangic > simdi)
             {
                 <button class="card-action card-action--primary" type="submit" name="onayla" value="true">
                     <span class="card-action-icon" aria-hidden="true">✓</span> Onayla
@@ -50,7 +69,7 @@
     else if (Model.Durum == RandevuDurumu.Onaylandi || notEkliyor)
     {
         var notGerekli = !admin || notEkliyor;
-        <form asp-action="Tamamla" asp-route-id="@Model.Id" method="post" class="patient-panel muayene-form" aria-labelledby="muayene-form-baslik">
+        <form asp-action="Tamamla" asp-route-id="@Model.Id" method="post" class="patient-panel randevu-notu-formu" aria-labelledby="muayene-form-baslik">
             <h2 id="muayene-form-baslik">@(notEkliyor ? "Muayene notu ekle" : "Randevuyu tamamla")</h2>
             <label for="muayeneNotu">@(notGerekli ? "Muayene notu" : "Muayene notu (isteğe bağlı)")</label>
             <textarea id="muayeneNotu" name="muayeneNotu" rows="5" maxlength="@Randevu.MuayeneNotuAzamiUzunluk"

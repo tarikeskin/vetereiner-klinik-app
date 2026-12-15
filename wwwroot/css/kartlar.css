@@ -83,26 +83,27 @@
 .card-back span { transition: transform .22s ease; }
 .card-back:hover span { transform: translateX(-3px); }
 
-.muayene-notu {
+.muayene-notu,
+.hazirlik-notu {
     margin: 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
 
 .muayene-tarihi,
-.muayene-form small {
+.randevu-notu-formu small {
     color: var(--muted);
 }
 
-.muayene-form {
+.randevu-notu-formu {
     display: grid;
     gap: .65rem;
 }
 
-.muayene-form h2 { margin: 0 0 .35rem; }
-.muayene-form label { font-weight: 680; }
+.randevu-notu-formu h2 { margin: 0 0 .35rem; }
+.randevu-notu-formu label { font-weight: 680; }
 
-.muayene-form textarea {
+.randevu-notu-formu textarea {
     width: 100%;
     padding: .65rem;
     resize: vertical;
@@ -112,7 +113,7 @@
     color: var(--ink);
 }
 
-.muayene-form button {
+.randevu-notu-formu button {
     justify-self: start;
     margin-top: .25rem;
 }

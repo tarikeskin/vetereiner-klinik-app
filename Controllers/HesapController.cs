@@ -18,17 +18,18 @@ public sealed class HesapController(UserManager<IdentityUser> users, SignInManag
     public IActionResult Kayit() => OturumAcik ? PaneleGit() : View("Form", new HesapFormu());
 
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Kayit(HesapFormu form)
+    public async Task<IActionResult> Kayit(HesapFormu form, [FromForm] KullaniciAdiFormu ad)
     {
         if (OturumAcik) return PaneleGit();
         if (!ModelState.IsValid) return View("Form", form);
         await using var transaction = await db.Database.BeginTransactionAsync();
-        var user = new IdentityUser { Email = form.Email, UserName = form.Email };
+        var email = form.Email.Trim();
+        var user = new IdentityUser { Email = email, UserName = ad.KullaniciAdi?.Trim() ?? email };
         var result = await users.CreateAsync(user, form.Parola);
         if (result.Succeeded) result = await users.AddToRoleAsync(user, "Üye");
         if (!result.Succeeded)
         {
-            foreach (var error in result.Errors) ModelState.AddModelError("", error.Description);
+            HesapHatalariniEkle(result);
             return View("Form", form);
         }
         await transaction.CommitAsync();
@@ -45,11 +46,46 @@ public sealed class HesapController(UserManager<IdentityUser> users, SignInManag
         if (OturumAcik) return PaneleGit();
         if (ModelState.IsValid)
         {
-            var result = await signIn.PasswordSignInAsync(form.Email, form.Parola, false, true);
-            if (result.Succeeded) return PaneleGit();
+            var user = await users.FindByEmailAsync(form.Email.Trim());
+            if (user != null)
+            {
+                var result = await signIn.PasswordSignInAsync(user, form.Parola, false, true);
+                if (result.Succeeded) return PaneleGit();
+            }
             ModelState.AddModelError("", "Giriş yapılamadı. Bilgilerinizi kontrol edin veya daha sonra tekrar deneyin.");
         }
         return View("Form", form);
+    }
+
+    [Authorize(Roles = "Üye"), HttpGet]
+    public IActionResult KullaniciAdi()
+    {
+        var ad = User.Identity?.Name;
+        return View(new KullaniciAdiFormu { KullaniciAdi = ad?.Contains('@') == true ? null : ad });
+    }
+
+    [Authorize(Roles = "Üye"), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> KullaniciAdi([FromForm] KullaniciAdiFormu form)
+    {
+        if (!ModelState.IsValid) return View(form);
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var user = await users.GetUserAsync(User);
+        if (user == null) return NotFound();
+
+        var ad = form.KullaniciAdi?.Trim() ?? user.Email;
+        if (ad == user.UserName) return PaneleGit();
+
+        var result = await users.SetUserNameAsync(user, ad);
+        if (!result.Succeeded)
+        {
+            HesapHatalariniEkle(result);
+            return View(form);
+        }
+        await transaction.CommitAsync();
+        await signIn.RefreshSignInAsync(user);
+        TempData["HastaMesaji"] = "Kullanıcı adın güncellendi.";
+        return PaneleGit();
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -57,6 +93,23 @@ public sealed class HesapController(UserManager<IdentityUser> users, SignInManag
     {
         await signIn.SignOutAsync();
         return RedirectToAction(nameof(Giris));
+    }
+
+    private void HesapHatalariniEkle(IdentityResult result)
+    {
+        if (result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail)))
+        {
+            ModelState.AddModelError(nameof(HesapFormu.Email), "Bu e-posta mevcut bir hesaba ait.");
+            return;
+        }
+
+        foreach (var error in result.Errors)
+        {
+            if (error.Code == nameof(IdentityErrorDescriber.DuplicateUserName))
+                ModelState.AddModelError(nameof(KullaniciAdiFormu.KullaniciAdi), "Bu kullanıcı adı alınmış. Başka bir ad seç.");
+            else
+                ModelState.AddModelError("", error.Description);
+        }
     }
 
     private IActionResult PaneleGit()

@@ -1,4 +1,5 @@
 @using System.Security.Claims
+@inject VeterinerKlinigi.Services.OturumBilgileri Oturum
 @inject VeterinerKlinigi.Services.RandevuIslemleri RandevuIslemleri
 @{
     var oturumAcik = User.Identity?.IsAuthenticated == true;
@@ -26,6 +27,7 @@
     </a>
     @if (oturumAcik)
     {
+        var ad = await Oturum.GorunenAd(User, Context.RequestAborted);
         <div class="site-links">
             <a class="site-nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a>
             @if (User.IsInRole("Admin"))
@@ -50,6 +52,20 @@
                     }
                 </a>
                 <a class="site-nav-link" asp-controller="Home" asp-action="Index" asp-fragment="plan">Ziyaret planım</a>
+            }
+        </div>
+        <div class="site-session">
+            @if (ad != null && User.IsInRole("Veteriner"))
+            {
+                <span class="site-identity"><bdi>@ad</bdi></span>
+            }
+            else if (ad != null)
+            {
+                <a class="site-identity" asp-controller="Hesap" asp-action="KullaniciAdi" title="Kullanıcı adını düzenle">
+                    <bdi>@ad</bdi>
+                    <span class="visually-hidden">Kullanıcı adını düzenle</span>
+                    <span class="identity-edit" aria-hidden="true">✎</span>
+                </a>
             }
             <form asp-controller="Hesap" asp-action="Cikis" method="post" class="site-signout">
                 <button class="nav-account" type="submit">Çıkış yap</button>

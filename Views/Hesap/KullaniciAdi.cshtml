@@ -1,0 +1,14 @@
+@model KullaniciAdiFormu
+@{ ViewData["Title"] = "Kullanıcı adını düzenle"; }
+
+<section class="editor detail-view" aria-labelledby="ad-baslik">
+    <h1 id="ad-baslik">@ViewData["Title"]</h1>
+    <form asp-action="KullaniciAdi" method="post">
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <partial name="_KullaniciAdi" model="Model" />
+        <button class="action" type="submit">Kaydet</button>
+    </form>
+    <a asp-controller="EvcilHayvanlar" asp-action="Index">Vazgeç</a>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
