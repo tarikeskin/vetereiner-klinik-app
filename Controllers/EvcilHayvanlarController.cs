@@ -29,13 +29,7 @@ public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip, Ran
             .SingleOrDefaultAsync(h => h.Id == id);
         if (hayvan == null) return NotFound();
 
-        var muayeneler = await randevular.UyeyeAit(uyeId).AsNoTracking()
-            .Where(r => r.EvcilHayvanId == id && r.Durum == RandevuDurumu.Tamamlandi)
-            .OrderByDescending(r => r.TamamlanmaZamani ?? r.Baslangic)
-            .ThenByDescending(r => r.Id)
-            .Select(r => new MuayeneGecmisiSatiri(r.Hizmet.Ad, r.Veteriner.Ad,
-                r.TamamlanmaZamani ?? r.Baslangic, r.MuayeneNotu))
-            .ToListAsync();
+        var muayeneler = await randevular.MuayeneGecmisi(uyeId, id).ToListAsync();
 
         return View(new UyeHastaDetayi(hayvan, HastaTakibi.TakvimHazirla(hayvan.AsiKayitlari), muayeneler));
     }

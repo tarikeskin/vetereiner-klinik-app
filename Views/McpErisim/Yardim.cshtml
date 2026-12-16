@@ -1,0 +1,22 @@
+@{ ViewData["Title"] = "MCP bağlantı yardımı"; }
+
+<section class="section editor detail-view" aria-labelledby="mcp-yardim-baslik">
+    <h1 id="mcp-yardim-baslik">@ViewData["Title"]</h1>
+    <p>Bu adresi MCP Inspector’da <strong>Streamable HTTP → URL</strong> alanına yapıştır. Ardından hesap ayarlarından aldığın <code>Authorization</code> değerini Inspector’ın <strong>Custom Headers</strong> bölümüne ekle.</p>
+
+    @if (User.IsInRole("Üye"))
+    {
+        <div class="card-actions">
+            <a class="card-action card-action--primary" asp-action="Index">MCP bağlantı ayarlarını aç</a>
+            <a class="card-action" asp-controller="EvcilHayvanlar" asp-action="Index">Üye paneline dön</a>
+        </div>
+    }
+    else if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="card-back" asp-controller="Hesap" asp-action="Baslangic"><span aria-hidden="true">←</span> Panele dön</a>
+    }
+    else
+    {
+        <a class="action" asp-controller="Hesap" asp-action="Giris">Üye hesabınla giriş yap</a>
+    }
+</section>

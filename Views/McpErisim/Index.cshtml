@@ -1,33 +1,45 @@
 @using System.Globalization
 @model McpErisimSayfasi
 @{
-    ViewData["Title"] = "MCP erişimi";
+    ViewData["Title"] = "Harici uygulama bağlantısı";
     var turkce = CultureInfo.GetCultureInfo("tr-TR");
     var adres = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}/mcp";
 }
 
-<section class="section editor detail-view" aria-labelledby="mcp-baslik">
-    <a class="card-back" asp-controller="EvcilHayvanlar" asp-action="Index"><span aria-hidden="true">←</span> Evcil hayvanlarım</a>
-    <h1 id="mcp-baslik">MCP erişimi</h1>
-    <p>MCP istemcisiyle kendi randevu ve aşı bilgilerine erişmek için bir anahtar oluştur.</p>
-    <p>Sunucu adresi <code>@adres</code></p>
+<section class="section editor detail-view" aria-labelledby="mcp-baslik" data-mcp-baglanti>
+    <a class="card-back" asp-controller="Hesap" asp-action="KullaniciAdi"><span aria-hidden="true">←</span> Hesap ayarları</a>
+    <h1 id="mcp-baslik">@ViewData["Title"]</h1>
+    <p>MCP Inspector gibi bir istemciden hesabına bağlanmak için bu ekrandaki bilgileri kullan.</p>
+    <ol class="mcp-baglanti-adimlari">
+        <li>İstemcide <strong>Streamable HTTP</strong> seç ve sunucu adresini <strong>URL</strong> alanına yapıştır.</li>
+        <li>Anahtar oluştur. Inspector’da <strong>Settings → Custom Headers</strong> bölümüne <code>Authorization</code> başlığını ve kopyaladığın değeri ekle.</li>
+        <li>Bağlantıyı aç ve <strong>Tools</strong> sekmesinden bir araç seç.</li>
+    </ol>
+    <div class="mcp-baglanti-alani">
+        <label for="mcp-adres">Inspector’a yapıştırılacak MCP adresi</label>
+        <div class="mcp-kopyalama">
+            <input type="text" id="mcp-adres" class="form-control font-monospace" value="@adres" readonly spellcheck="false">
+            <button class="card-action" type="button" data-mcp-kopyala="mcp-adres" hidden>Adresi kopyala</button>
+        </div>
+    </div>
 
     @if (Model.SonKullanmaZamaniUtc is { } bitis)
     {
         var utc = DateTime.SpecifyKind(bitis, DateTimeKind.Utc);
         var yerel = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(utc, "Europe/Istanbul");
-        <p>Anahtar <time datetime="@utc.ToString("O", CultureInfo.InvariantCulture)">@yerel.ToString("d MMMM yyyy HH:mm", turkce)</time> tarihine kadar geçerli.</p>
-        <p>Yeni anahtar oluşturduğunda önceki anahtar hemen iptal edilir.</p>
+        <p class="mcp-anahtar-durum">Anahtar <time datetime="@utc.ToString("O", CultureInfo.InvariantCulture)">@yerel.ToString("d MMMM yyyy HH:mm", turkce)</time> tarihine kadar geçerli. Yenilemek, önceki anahtarı iptal eder.</p>
     }
 
     @if (Model.Anahtar != null)
     {
-        <div class="notice" role="status" id="mcp-anahtar-bilgisi">
-            Anahtarı şimdi kopyala. Yalnızca bu ekranda gösterilir. MCP istemcisinde <code>Authorization</code> başlığının değerini <code>Bearer &lt;anahtar&gt;</code> olarak ayarla.
+        <div class="mcp-baglanti-alani">
+            <label for="mcp-anahtari">Erişim anahtarı</label>
+            <textarea class="form-control font-monospace" id="mcp-anahtari" rows="2" readonly spellcheck="false" aria-describedby="mcp-anahtar-bilgisi">@Model.Anahtar</textarea>
+            <p id="mcp-anahtar-bilgisi">Anahtar yalnızca bu işlemden sonra bir kez gösterilir. Elle girersen değeri <code>Bearer &lt;anahtar&gt;</code> biçiminde yaz.</p>
+            <button class="card-action" type="button" data-mcp-kopyala="mcp-anahtari" data-mcp-onek="Bearer " hidden>Authorization değerini kopyala</button>
         </div>
-        <label for="mcp-anahtari">Erişim anahtarı</label>
-        <textarea class="w-100 font-monospace" id="mcp-anahtari" rows="2" readonly spellcheck="false" aria-describedby="mcp-anahtar-bilgisi">@Model.Anahtar</textarea>
     }
+    <p class="mcp-kopyalama-durum" role="status" id="mcp-kopyalama-durum"></p>
 
     <div class="patient-actions">
         <form method="post" asp-action="Olustur">
@@ -43,3 +55,7 @@
         }
     </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/mcp-erisimi.js" asp-append-version="true"></script>
+}

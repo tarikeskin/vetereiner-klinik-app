@@ -458,6 +458,56 @@ h2 {
 
 .editor .action { justify-self: start; margin-top: .75rem; }
 .editor a:not(.card-action) { text-decoration: underline; text-underline-offset: .18em; }
+
+.hesap-baglantilari {
+    margin-top: 1.5rem;
+    padding-top: 1.35rem;
+    border-top: 1px solid var(--border);
+}
+
+.hesap-baglantilari h2 {
+    margin-bottom: .5rem;
+    font-size: 1.25rem;
+}
+
+.mcp-baglanti-adimlari {
+    display: grid;
+    gap: .45rem;
+    padding-inline-start: 1.25rem;
+}
+
+.mcp-baglanti-alani {
+    display: grid;
+    justify-items: start;
+    gap: .45rem;
+}
+
+.mcp-kopyalama {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: .5rem;
+    width: 100%;
+}
+
+.mcp-kopyalama input {
+    flex: 1 1 15rem;
+    min-width: 0;
+}
+
+.mcp-anahtar-durum {
+    margin-top: 1rem;
+}
+
+.mcp-baglanti-alani p, .mcp-kopyalama-durum {
+    margin-block: 0;
+    color: var(--muted);
+}
+
+.mcp-kopyalama-durum:not(:empty) {
+    margin-top: .75rem;
+}
+
 .field-validation-error, .validation-summary-errors { color: var(--danger); }
 
 .schedule-link { display: inline-block; margin: .6rem 1rem; text-decoration: underline; text-underline-offset: .18em; }

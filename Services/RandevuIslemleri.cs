@@ -16,6 +16,14 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim, HastaTa
     public IQueryable<Randevu> UyeyeAit(string uyeId) =>
         db.Randevular.Where(randevu => randevu.EvcilHayvan.SahipId == uyeId);
 
+    public IQueryable<MuayeneGecmisiSatiri> MuayeneGecmisi(string uyeId, int evcilHayvanId) =>
+        UyeyeAit(uyeId).AsNoTracking()
+            .Where(r => r.EvcilHayvanId == evcilHayvanId && r.Durum == RandevuDurumu.Tamamlandi)
+            .OrderByDescending(r => r.TamamlanmaZamani ?? r.Baslangic)
+            .ThenByDescending(r => r.Id)
+            .Select(r => new MuayeneGecmisiSatiri(r.Hizmet.Ad, r.Veteriner.Ad,
+                r.TamamlanmaZamani ?? r.Baslangic, r.MuayeneNotu));
+
     public IQueryable<Randevu> Yonetilebilen(string kullaniciId, bool admin) =>
         admin ? db.Randevular : db.Randevular.Where(randevu => randevu.Veteriner.KullaniciId == kullaniciId);
 

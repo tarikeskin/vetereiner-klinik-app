@@ -67,7 +67,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments(mcpYolu))
+    if (context.Request.Path.StartsWithSegments(mcpYolu, out var kalanYol))
     {
         context.Response.Headers.CacheControl = "no-store";
         var origin = context.Request.Headers.Origin;
@@ -76,6 +76,12 @@ app.Use(async (context, next) =>
             !string.Equals(origin[0], uygulamaAdresi, StringComparison.OrdinalIgnoreCase)))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        if ((!kalanYol.HasValue || kalanYol == "/") && TarayiciMcpAdresiniActi(context.Request))
+        {
+            context.Response.Redirect(context.Request.PathBase.Add("/McpErisim/Yardim"));
             return;
         }
     }
@@ -91,3 +97,14 @@ app.MapControllers();
 app.MapMcp(mcpYolu).RequireAuthorization(mcpUyePolitikasi);
 app.MapControllerRoute("default", "{controller}/{action=Index}/{id?}").WithStaticAssets();
 app.Run();
+
+static bool TarayiciMcpAdresiniActi(HttpRequest istek)
+{
+    if (!HttpMethods.IsGet(istek.Method) || istek.Headers.ContainsKey("Authorization"))
+        return false;
+
+    var kabulEdilenTurler = istek.GetTypedHeaders().Accept;
+    return kabulEdilenTurler.Any(tur => tur.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase)
+        && tur.Quality.GetValueOrDefault(1) > 0)
+        && !kabulEdilenTurler.Any(tur => tur.MediaType.Equals("text/event-stream", StringComparison.OrdinalIgnoreCase));
+}

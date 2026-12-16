@@ -10,6 +10,9 @@ namespace VeterinerKlinigi.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class McpErisimController(McpErisimAnahtariIslemleri anahtarlar) : Controller
 {
+    [AllowAnonymous, HttpGet]
+    public IActionResult Yardim() => View();
+
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken iptal)
     {

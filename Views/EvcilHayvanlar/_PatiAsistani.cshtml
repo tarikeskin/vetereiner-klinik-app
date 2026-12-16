@@ -30,13 +30,13 @@
         }
         <section id="asistan-sohbet" aria-label="Klinik asistanıyla sohbet">
             <div class="pati-asistan-mesajlar" id="asistan-mesajlar" role="log" aria-label="Sohbet mesajları">
-                <p class="pati-asistan-mesaj">Aşı takvimini veya uygun randevu saatlerini sorabilirsin.</p>
+                <p class="pati-asistan-mesaj">Hayvanının kayıtları veya genel bakım hakkında sorabilirsin. “Pamuk kaç kilo?” ya da “Kedilerde diş bakımı nasıl yapılır?”</p>
             </div>
             <div id="asistan-sohbet-randevu"></div>
             <form asp-controller="PatiAsistani" asp-action="Sor" method="post" id="asistan-soru-formu" class="pati-asistan-soru-formu">
                 <label for="asistan-soru" class="visually-hidden">Asistana sor</label>
                 <input id="asistan-soru" name="soru" type="text" maxlength="@PatiAsistaniSohbeti.SoruUzunlukSiniri"
-                       autocomplete="off" placeholder="Yarın muayene için uygun saat var mı?" required>
+                       autocomplete="off" placeholder="Aşı, bakım veya randevu hakkında sor" required>
                 <button class="card-action card-action--primary" type="submit">Gönder</button>
             </form>
             <p id="asistan-sohbet-durum" class="pati-asistan-durum" role="status"></p>

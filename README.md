@@ -27,7 +27,7 @@ dotnet run --launch-profile http
 
 İlk açılışta EF Core migration’ları uygulanır, proje klasöründe `klinik.db` oluşur ve üç örnek hizmet eklenir. Giriş ekranından e-posta ve parolanızla oturum açın veya **Üye ol** bağlantısını kullanın. Oturum açınca rolünüze ait panel açılır. [Uygulamayı açın](http://localhost:5192)
 
-Üyeler kayıt sırasında kullanıcı adı seçebilir ve üst menüdeki kalem simgesiyle adlarını değiştirebilir. Ad alanı boşsa menüde e-posta adresinin `@` işaretinden önceki kısmı görünür. Veteriner hesabında üst menü, hekim kaydındaki adı **Dr. Ad Soyad** biçiminde gösterir.
+Üyeler kayıt sırasında kullanıcı adı seçebilir ve üst menüdeki **Hesap ayarları** ekranından adlarını değiştirebilir. Ad alanı boşsa menüde e-posta adresinin `@` işaretinden önceki kısmı görünür. Veteriner hesabında üst menü, hekim kaydındaki adı **Dr. Ad Soyad** biçiminde gösterir.
 
 ### Ders sunumu için yönetici hesabı
 
@@ -226,11 +226,13 @@ Randevu onaylandığında, reddedildiğinde veya tamamlandığında hayvan sahib
 
 ## MCP sunucusu
 
+Pati Asistanı, üyeye ait hayvanın kayıtlı yaşı, türü, ırkı, ağırlığı ve son muayenesi hakkında yanıt verir. Beslenme, diş bakımı, hareket, tüy bakımı, aşılar ve parazitlerden korunma gibi genel konularda uygulama içindeki kaynaklı yanıtları kullanır. Hastalık belirtisi veya acil durum bildirildiğinde kullanıcıyı veteriner değerlendirmesine yönlendirir. [WSAVA bakım rehberi](https://wsava.org/wp-content/uploads/2025/05/Principles-of-Wellness-FINAL.pdf) · [Veteriner değerlendirmesi gerektiren belirtiler](https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian)
+
 Üye panelinin sağ altındaki **Pati Asistanı** sohbetine “Pamuk’un sonraki aşısı ne zaman?” veya “Pamuk’un aşı geçmişini göster” yazılabilir. Asistan, oturumdaki üyeye ait hayvanı bulur ve uygulama içindeki MCP istemcisiyle `asi_takvimi` aracını çağırır. Birden fazla eşleşme varsa üyenin hayvanlarından birini seçmesini ister. Türkçe aşı soruları uygulama içinde yorumlanır. [MCP SDK bellek içi bağlantı örneği](https://csharp.sdk.modelcontextprotocol.io/v2/concepts/transports/transports.html#in-memory-transport)
 
 “Yarın genel muayene için uygun saat var mı?” veya “Haftaya pazartesi Pamuk için aşı randevusu var mı?” gibi sorular `uygun_saatler` aracını çağırır. Sohbet **bugün**, **yarın**, **haftaya pazartesi** ve **21.12.2026** gibi tarihleri İstanbul saatine göre yorumlar. Üye evcil hayvanı, veterineri ve saati görüp **Onayla ve talep gönder** düğmesine bastığında `randevu_olustur` aracı randevuyu **Bekliyor** durumunda kaydeder. Saatin uygunluğu kaydetme sırasında yeniden kontrol edilir.
 
-**Aşı takvimi** ve **Randevu al** bölümlerindeki hızlı işlemler de kullanılabilir. Ayrı bir MCP istemcisini bağlamak için erişim anahtarı **Üye paneli → MCP erişimi** ekranından oluşturulur.
+**Aşı takvimi** ve **Randevu al** bölümlerindeki hızlı işlemler de kullanılabilir. Harici bir MCP istemcisi için gerekli adres ve erişim anahtarı üst menüdeki **Hesap ayarları → MCP bağlantı ayarları** ekranındadır.
 
 Uygulama `/mcp` adresinde Streamable HTTP üzerinden üç araç sunar. Araçlar hizmet, çalışma takvimi, hasta takibi ve randevu servislerini web panelleriyle paylaşır. [Resmî ASP.NET Core MCP SDK’sı](https://www.nuget.org/packages/ModelContextProtocol.AspNetCore/2.4.1)
 
@@ -244,8 +246,8 @@ Tarih `yyyy-MM-dd`, saat `HH:mm` biçiminde ve İstanbul saatine göre gönderil
 
 ### Bir istemciyle bağlanma
 
-1. Bir üye hesabıyla oturum açın ve **Üye paneli → MCP erişimi** üzerinden anahtar oluşturun. Anahtar oluşturulduğunda bir kez gösterilir ve yedi gün geçerlidir. Üye anahtarı yenileyebilir veya iptal edebilir.
-2. MCP Inspector veya özel HTTP başlığı ayarlanabilen bir MCP istemcisinde **Streamable HTTP** seçin. Yerel adres `http://localhost:5192/mcp`, başlık `Authorization: Bearer <anahtar>` olmalıdır. Yerel makine dışındaki bağlantılarda HTTPS kullanın. [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
+1. Bir üye hesabıyla oturum açın ve **Hesap ayarları → MCP bağlantı ayarları** üzerinden anahtar oluşturun. Anahtar oluşturulduğunda bir kez gösterilir ve yedi gün geçerlidir. Üye anahtarı yenileyebilir veya iptal edebilir.
+2. MCP Inspector veya özel HTTP başlığı ayarlanabilen bir MCP istemcisinde **Streamable HTTP** seçin. Uygulamadaki **Adresi kopyala** düğmesiyle sunucu adresini, **Authorization değerini kopyala** düğmesiyle `Bearer <anahtar>` değerini alın. Bu değeri istemcideki `Authorization` başlığına yapıştırın. Yerel makine dışındaki bağlantılarda HTTPS kullanın. [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
 3. `tools/list` ile araçları görün. Örneğin üye hesabında **Pamuk** adlı bir kayıt varsa `asi_takvimi` aracına `{"hayvanAdi":"Pamuk"}` gönderin. Saat sorgulamak için yönetim panelinde hizmete atanmış bir hekimin çalışma programı bulunmalıdır.
 
 Anahtarın SHA-256 özeti veritabanında saklanır. MCP uç noktası geçerli bir üye anahtarı ister ve hayvan kayıtlarına anahtarın sahibi üzerinden erişir. Uygulama farklı bir alan adında çalıştırılacaksa sunucunun `AllowedHosts` ayarına o alan adı eklenir.

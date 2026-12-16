@@ -136,6 +136,15 @@
         try {
             const { veri } = await jsonIstek(soruFormu.action, { method: 'POST', body: formVerisi });
             mesajiEkle(veri.metin);
+            if (veri.kaynak) {
+                const kaynakBaglantisi = document.createElement('a');
+                kaynakBaglantisi.href = veri.kaynak.url;
+                kaynakBaglantisi.target = '_blank';
+                kaynakBaglantisi.rel = 'noopener noreferrer';
+                kaynakBaglantisi.className = 'pati-asistan-saglik';
+                kaynakBaglantisi.textContent = `Kaynak · ${veri.kaynak.baslik}`;
+                mesajlar.append(kaynakBaglantisi);
+            }
             if (veri.randevu) sohbetRandevusunuGoster(veri.randevu);
             if (veri.saglikKayitlari) {
                 const baglanti = document.createElement('a');
