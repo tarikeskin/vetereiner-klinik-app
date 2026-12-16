@@ -347,6 +347,35 @@
 .panel-backdrop .auth-drift--bandage { --level: 24%; --offset: -1.65; }
 .panel-backdrop .auth-drift--ball { --level: 68%; --offset: 1.3; }
 
+.panel-page {
+    display: flex;
+    flex-direction: column;
+}
+
+.center-drift {
+    position: relative;
+    flex: 1 0 0;
+    container-type: size;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.center-drift .auth-drift {
+    inset: var(--drift-top) auto auto var(--drift-left);
+    width: clamp(1.5rem, 4.8vw, 4.4rem);
+    opacity: .48;
+    --drift-x: clamp(1rem, 8vw, 7rem);
+}
+
+.center-drift .auth-drift--heart { --drift-top: 26%; --drift-left: 16%; }
+.center-drift .auth-drift--stethoscope { --drift-top: 48%; --drift-left: 34%; }
+.center-drift .auth-drift--bone { --drift-top: 22%; --drift-left: 54%; }
+.center-drift .auth-drift--ball { --drift-top: 46%; --drift-left: 76%; --drift-x: clamp(-6rem, -8vw, -1rem); }
+
+@container (height < 8rem) {
+    .center-drift .auth-drift { display: none; }
+}
+
 .paw-trail {
     position: absolute;
     bottom: 12%;
@@ -859,19 +888,20 @@
     .panel-backdrop .auth-drift--ball { --level: 62%; }
     .panel-backdrop .auth-drift--capsule, .panel-backdrop .auth-drift--cross { display: none; }
     .paw-trail { bottom: 15%; font-size: .9rem; }
-
-    .poster::before, .poster::after {
-        content: "";
-        position: absolute;
-        width: clamp(2.4rem, 12vw, 4rem);
-        opacity: .62;
-        --sway: .45rem;
-    }
-    .poster::before { top: 11%; left: 3.5%; rotate: -16deg; }
-    .poster::after { bottom: 14%; right: 7%; background-position: left bottom; rotate: 19deg; }
 }
 
-@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+.poster::before, .poster::after {
+    content: "";
+    position: absolute;
+    width: clamp(2.4rem, 12vw, 4rem);
+    opacity: .62;
+    --sway: .45rem;
+}
+
+.poster::before { top: 11%; left: 3.5%; rotate: -16deg; }
+.poster::after { bottom: 14%; right: 7%; background-position: left bottom; rotate: 19deg; }
+
+@media (prefers-reduced-motion: no-preference) {
     .poster::before { animation: panel-float 13s ease-in-out -6s infinite; }
     .poster::after { animation: panel-float 11s ease-in-out -2s infinite reverse; }
 }
@@ -925,7 +955,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .auth-media img, .auth-panel, .auth-float, .clinic-backdrop .auth-drift, .dashboard-banner, .dashboard-link, .dashboard-catalog { animation: none; }
+    .auth-media img, .auth-panel, .auth-float, .clinic-backdrop .auth-drift, .center-drift .auth-drift, .dashboard-banner, .dashboard-link, .dashboard-catalog { animation: none; }
     .auth-switch a, .auth-field input, .auth-submit span, .dashboard-link, .dashboard-arrow, .catalog-service { transition: none; }
     .auth-submit:hover span, .dashboard-link:hover, .dashboard-link:hover .dashboard-arrow { transform: none; }
 }

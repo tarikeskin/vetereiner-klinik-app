@@ -19,7 +19,7 @@
         <link rel="stylesheet" href="~/css/kartlar.css" asp-append-version="true">
     }
 </head>
-<body class="@(ViewData["HesapEkrani"] is true ? "auth-page" : null)">
+<body class="@(ViewData["HesapEkrani"] is true ? "auth-page" : "panel-page")">
 <partial name="_KlinikArkaPlani" />
 <header class="site-header"><nav class="wrap site-nav" aria-label="Ana menü">
     <a class="brand" asp-controller="@(oturumAcik ? "Home" : "Hesap")" asp-action="@(oturumAcik ? "Index" : "Giris")">
@@ -75,6 +75,15 @@
     }
 </nav></header>
 <main class="wrap">@RenderBody()</main>
+@if (ViewData["HesapEkrani"] is not true)
+{
+    <div class="wrap center-drift" aria-hidden="true">
+        <span class="auth-drift auth-drift--heart"><span class="paw-icon"></span></span>
+        <span class="auth-drift auth-drift--art auth-drift--stethoscope"></span>
+        <span class="auth-drift auth-drift--art auth-drift--bone"></span>
+        <span class="auth-drift auth-drift--ball"></span>
+    </div>
+}
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
