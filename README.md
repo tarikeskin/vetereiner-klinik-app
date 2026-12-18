@@ -55,7 +55,7 @@ $env:Admin__Parola = 'sau'
 dotnet run --launch-profile http
 ```
 
-Bu kurulum Development ortamında çalışır. Hesap veritabanına kaydedildikten sonra sonraki açılışlarda bu değişkenler gerekmez. **Yönetim** bağlantısı yöneticiye hizmet, çalışma saati ve aşı yönetimi ekranlarını açar. Normal kayıt işlemi **Üye** rolü verir ve **Üye paneli** ekranını açar.
+Bu kurulum Development ortamında çalışır. Hesap veritabanına kaydedildikten sonra sonraki açılışlarda bu değişkenler gerekmez. **Yönetim** bağlantısı yöneticiye hizmet, çalışma saati ve aşı yönetimi, rapor sonuçlama ve ciro ekranlarını açar. Normal kayıt işlemi **Üye** rolü verir ve **Üye paneli** ekranını açar.
 
 ## Veri modeli
 
