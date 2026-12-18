@@ -4,17 +4,33 @@
 - Ders grubu — Eklenecek
 - GitHub deposu — [vetereiner-klinik-app](https://github.com/tarikeskin/vetereiner-klinik-app)
 
-Pati Randevu, bir veteriner kliniğinin hizmetlerini, hekim çalışma programlarını ve randevularını yönetir. Üyeler evcil hayvanlarını kaydedip aşı ve muayene geçmişlerini izleyebilir. Uygulama ASP.NET Core MVC, ASP.NET Core Identity, EF Core ve SQLite kullanır.
+Pati Randevu, tek bir veteriner kliniğinin hizmetlerini, hekim çalışma programlarını ve randevularını yönetir. Üyeler evcil hayvanlarının sağlık kayıtlarını takip eder ve randevu taleplerini gönderir. Hekimler randevularını günlük takvimden yönetir. Yönetim hizmet bazındaki randevu sayılarını ve ciroyu raporlar. Uygulama, aynı klinik işlevlerini yetkili istemcilere üç MCP aracı olarak sunar.
 
 | Rol | Başlıca işlemler |
 | --- | --- |
-| Admin | Hizmet kataloğu, klinik saatleri, hekim hesapları, aşı kayıtları, randevu yönetimi, hazırlık notları ve raporlar |
-| Veteriner | Atanmış randevulara onay veya ret verme, hazırlık notu yazma, randevuyu tamamlama ve muayene notu girme |
-| Üye | Kendi hayvanlarını ve randevularını yönetme, hazırlık notlarını, sağlık kayıtlarını ve bildirimleri görüntüleme, MCP erişimi |
+| Admin | Hizmet, klinik saati, hekim, aşı ve randevu yönetimi, hazırlık listesi, günlük takvim ve ciro raporu |
+| Veteriner | Kendi günlük takvimi, atanmış randevularda onay veya ret, hazırlık listesi ve notu, muayene kaydı |
+| Üye | Evcil hayvan ve randevu yönetimi, sağlık kartı, hazırlık maddelerini işaretleme, bildirimler, Pati Asistanı ve MCP erişimi |
 
 ![Pati Randevu giriş ekranı](docs/ekran-goruntuleri/giris.png)
 
 Rapordaki uygulama ekranları örnek hesaplar ve geçici klinik kayıtlarıyla alınmıştır.
+
+Giriş ve Hizmetler sayfalarında **Hakkımızda** bölümü kaydırmayla açılır. Randevu formu ve ayrıntıları seçilen hayvanın türüne göre hareketli bir baş illüstrasyonu gösterir. Arayüz, tarayıcının azaltılmış hareket tercihini destekler.
+
+![Kaydırmayla ilerleyen Hakkımızda bölümü ve köpek illüstrasyonu](docs/ekran-goruntuleri/hakkimizda.png)
+
+## Teknolojiler ve mimari
+
+| Katman | Uygulamadaki görevi |
+| --- | --- |
+| ASP.NET Core MVC, .NET 10 LTS ve C# | Razor görünümleri, rol bazlı paneller, REST uçları ve sunucu doğrulaması |
+| Bootstrap 5, HTML5, CSS3, JavaScript ve jQuery | Duyarlı arayüz, form doğrulaması ve dinamik rapor sonuçları |
+| ASP.NET Core Identity | Üyelik, oturum ve Admin, Veteriner, Üye rolleri |
+| EF Core Code First, LINQ ve SQLite | Veri modeli, migration’lar, filtreleme ve kayıt işlemleri |
+| `ModelContextProtocol.AspNetCore` | HTTP üzerinden yetkili MCP bağlantısı ve araç çağrıları |
+
+MVC, REST ve MCP aynı servis katmanını kullanır. `HizmetKatalogu` hizmetleri, `CalismaTakvimi` uygun saatleri, `HastaTakibi` sağlık kayıtlarını, `RandevuIslemleri` kayıt ve durum değişikliklerini yönetir. Böylece web formundan ve MCP’den gelen randevular aynı çakışma kurallarına tabi olur. HTML ve jQuery doğrulamasına ek olarak sunucu alanları, tarihleri ve kayıt sahipliğini denetler.
 
 ## Yerelde çalıştırma
 
@@ -52,6 +68,7 @@ erDiagram
     AspNetUsers ||--o| McpErisimAnahtarlari : yetkilendirir
     Hizmetler ||--o{ ZiyaretPlanlari : secilir
     EvcilHayvanlar ||--o{ AsiKayitlari : icerir
+    EvcilHayvanlar ||--o| EvcilHayvanFotograflari : goruntusu
     AspNetUsers o|--o| Veterinerler : hekim_hesabi
     Veterinerler ||--o{ HizmetSaatleri : gorev_alir
     Hizmetler ||--o{ HizmetSaatleri : sunulur
@@ -59,6 +76,7 @@ erDiagram
     Veterinerler ||--o{ Randevular : muayene_eder
     Hizmetler ||--o{ Randevular : secilir
     Randevular ||--o{ RandevuBildirimleri : olusturur
+    Randevular ||--o{ RandevuHazirlikMaddeleri : hazirlik_listesi
     AspNetUsers {
         string Id PK
         string Email
@@ -82,9 +100,17 @@ erDiagram
         int SureDakika
         decimal Ucret
         int Durum
+        datetime TalepZamani
         string HazirlikNotu
         string MuayeneNotu
         datetime TamamlanmaZamani
+        datetime OkunanHatirlatmaBaslangici
+    }
+    RandevuHazirlikMaddeleri {
+        int Id PK
+        int RandevuId FK
+        string Metin
+        boolean Tamamlandi
     }
     RandevuBildirimleri {
         int RandevuId PK, FK
@@ -100,6 +126,13 @@ erDiagram
         string Irk
         date DogumTarihi
         decimal Kilo
+        string Alerjiler
+        string DuzenliIlaclar
+    }
+    EvcilHayvanFotograflari {
+        int EvcilHayvanId PK, FK
+        string IcerikTuru
+        blob Veri
     }
     AsiKayitlari {
         int Id PK
@@ -107,6 +140,7 @@ erDiagram
         string Ad
         date UygulamaTarihi
         date SonrakiDozTarihi
+        date OkunanHatirlatmaTarihi
     }
     KlinikGunleri {
         int Gun PK
@@ -146,9 +180,19 @@ erDiagram
     }
 ```
 
-Identity tablolarında hesaplar ve rol üyelikleri tutulur. `KlinikGunleri` haftalık açılış ve kapanış saatlerini, `HizmetSaatleri` ise hekimlerin hizmet bazında uygunluk aralıklarını saklar. `RandevuBildirimleri` tablosunda randevu kimliği ve durum birlikte birincil anahtarı oluşturur. Böylece aynı randevu için onay ve tamamlanma bildirimleri ayrı okunabilir. Migration araçları için `dotnet tool restore` çalıştırın.
+Identity tabloları hesapları ve rol üyeliklerini tutar. `KlinikGunleri` kliniğin haftalık saatlerini, `HizmetSaatleri` hekim ve hizmet bazında uygunluğu kaydeder. `Randevular` hizmetin o andaki süresini ve ücretini saklar. Durum değişiklikleri bir randevu ve durum çifti için bir kez `RandevuBildirimleri` tablosuna yazılır. Hazırlık maddeleri randevuya, yüklenen fotoğraf ise evcil hayvana bağlı ayrı bir kayıttır. Yaklaşan randevu ve aşı hatırlatmaları kayıtlı tarihlerden hesaplanır. Okundu alanları, kullanıcının hangi tarih için hatırlatmayı açtığını korur. Migration araçları için `dotnet tool restore` çalıştırın.
 
 ## REST API
+
+| Uç | Erişim | İstek ve sonuç |
+| --- | --- | --- |
+| `GET /api/hizmetler` | Oturum açmış kullanıcı | `enFazlaDakika` ile filtrelenen hizmet DTO’ları |
+| `GET /api/raporlar/randevular` | Admin | `baslangic`, `bitis` ve isteğe bağlı `hizmetId` ile filtrelenen randevu ve ciro özeti |
+| `GET /PatiAsistani/Asilar` | Üye | `evcilHayvanId` ile kendi hayvanının aşı geçmişi ve sonraki dozları |
+| `GET /PatiAsistani/Saatler` | Üye | `evcilHayvanId`, `hizmetId`, `tarih` ile hekim ve saat seçenekleri |
+| `POST /PatiAsistani/Talep` | Üye | `evcilHayvanId`, `hizmetId`, `tarih` ve `slot` form alanları. Oluşturulduğunda `201` ve `Location`, çakışmada `409` döner. |
+
+Pati Asistanı’nın talep formu `slot` değerini `veterinerId|HH:mm` biçiminde ve oturumun doğrulama belirteciyle gönderir.
 
 `GET /api/hizmetler`, oturum açmış kullanıcıya kayıtlı hizmetlerin DTO listesini döndürür. İsteğe bağlı `enFazlaDakika` parametresi süreyi LINQ ile veritabanında filtreler. Kabul edilen aralık 1–1440 dakikadır. Geçersiz parametre HTTP 400, boş sonuç HTTP 200 ve boş liste döndürür.
 
@@ -195,6 +239,7 @@ Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, 
 - **Üye paneli** üzerinden üyeler birden fazla evcil hayvan ekleyebilir. Ad, tür, ırk, doğum tarihi ve kilogram cinsinden ağırlık kaydedilir. Üyeler kendi hayvanlarının bilgilerini düzenleyebilir. Randevu kaydı olmayan hayvan, onay ekranından aşı geçmişiyle birlikte silinebilir.
 - Hayvanın **Sağlık kayıtlarını aç** bağlantısı aşı geçmişini, sonraki dozları ve muayene geçmişini gösterir. Her aşı için en son uygulamanın sonraki doz tarihi takvimde yer alır. Bugüne denk gelen veya tarihi geçen dozlar işaretlenir. Takvime tarih girilmemiş aşılar geçmişte görüntülenir.
 - **Yönetim → Aşı kayıtları** ekranında Admin, hayvanı sahibinin e-postasıyla birlikte bulup aşı kaydı ekleyebilir, düzenleyebilir veya silebilir. Üye kendi hayvanının aşı kayıtlarını görüntüleyebilir. Hayvan işlemlerinin tamamında oturumdaki üyenin sahipliği veritabanında denetlenir.
+- Sağlık kartında fotoğraf, alerjiler, düzenli ilaçlar, son muayene ve en yakın gelecek aşı dozu görünür. Üye fotoğrafı yükleyebilir, değiştirebilir veya kaldırabilir. JPEG, PNG ve WebP dosyalarında üst sınır 2 MB’dır.
 
 ## Randevu ve onay
 
@@ -204,15 +249,23 @@ Ana sayfadaki **Çalışma saatleri** bağlantısı ve hizmet detay sayfaları, 
 2. Üye, **Randevularım → Randevu al** ekranında kendi evcil hayvanını, hizmeti ve tarihi seçer. **Saatleri göster** düğmesinden sonra hekimi ve uygun başlangıç saatini seçip talebi gönderir.
 3. Talep **Bekliyor** durumunda saklanır. Yönetici **Yönetim → Randevu yönetimi** ekranında tüm randevuları, veteriner kendi randevularını görür. Randevu ayrıntısından onay veya ret verilir.
 
+Yönetim kartlarında hayvan sahibinin e-postası doğrudan görünür. **Günlük takvimi aç** seçeneği, randevuları hekim ve tarih bazında başlangıç, bitiş ve süreleriyle listeler. Randevu ayrıntısındaki zaman çizelgesi talep, karar ve tamamlanma zamanlarını gösterir. Eski kayıtlarda tutulmamış zamanlar açıkça belirtilir.
+
 Randevu, hizmetin süresini ve ücretini kayıt anındaki değerleriyle saklar. Uygunluk hesabı kliniğin ve hekimin çalışma saatlerini, hizmetin tamamını ve hem hekimin hem de seçilen hayvanın bekleyen, onaylanmış veya tamamlanmış randevularını dikkate alır. Örneğin 09.00–09.30 arasındaki bir muayene 09.20’de başlayan bir aşıya engel olur. Bir randevunun bitişinde başlayan uygun bir saat kullanılabilir. Reddedilen talep saati serbest bırakır.
 
 Üye gelecekteki bekleyen taleplerini düzenleyebilir veya silebilir. Yönetici, **Düzenle** ile tamamlanmamış bir randevunun hizmetini, veterinerini, tarihini, saatini veya aynı üyeye ait evcil hayvanı değiştirebilir. Uygunluk kaydetme sırasında tekrar kontrol edilir. Yönetici **Sil** işlemini onayladığında randevu, varsa muayene kaydı ve uygulama içi bildirimleri kaldırılır.
 
 ![Yönetici panelinde farklı randevu durumları ve yönetim düğmeleri](docs/ekran-goruntuleri/randevu-yonetimi.png)
 
-## Randevu öncesi hazırlık notu
+![Veterinerin gün bazında randevu saatlerini ve süreleri gösteren takvim](docs/ekran-goruntuleri/hekim-takvimi.png)
+
+## Randevu öncesi hazırlık
 
 Yönetici ve randevuya atanmış veteriner, henüz başlamamış bekleyen veya onaylı randevunun ayrıntılarından **Randevu öncesi hazırlık notu** yazabilir. Notu güncellemek için metni düzenleyip kaydeder, kaldırmak için alanı boş bırakıp kaydeder. Hayvan sahibi notu **Randevularım → Hazırlık notunu gör** bağlantısıyla açar. Hazırlık ve muayene notları ayrı alanlarda saklanır.
+
+Yönetici ve veteriner hazırlık maddeleri ekleyip kaldırabilir. Üye, hazırladığı maddeleri kendi ekranında işaretler. Randevu başlamadan önce bu işaretler değiştirilebilir.
+
+![Üye randevu ayrıntısında zaman çizelgesi, hazırlık notu ve işaretlenmiş madde](docs/ekran-goruntuleri/uye-randevu-hazirlik.png)
 
 ## Muayene notu ve bildirimler
 
@@ -222,9 +275,13 @@ Yönetici veya randevuya atanmış veteriner, onaylı bir randevunun kartındaki
 
 Randevu onaylandığında, reddedildiğinde veya tamamlandığında hayvan sahibinin **Bildirimler** ekranında o işlem için ayrı bir uygulama içi bildirim oluşur. Üst menüde okunmamış bildirim sayısı görünür. Bildirim üzerinden randevu açıldığında ilgili bildirim okundu olarak işaretlenir. Üye kendi hayvanının sağlık kayıtlarında da tamamlanan randevuların tarihini, hizmetini, hekimini ve muayene notunu görebilir.
 
+Onaylı randevular son 24 saat içinde, aşı dozları ise tarihlerinden en çok 7 gün önce **Yaklaşan hatırlatmalar** bölümüne girer. Hatırlatma, ilgili randevuya veya sağlık kayıtlarındaki ilgili doza doğrudan götürür.
+
+![Üye bildirimlerinde yaklaşan aşı dozu ve randevu durum güncellemeleri](docs/ekran-goruntuleri/uye-bildirimleri.png)
+
 ![Üye hesabında Pamuk'un muayene geçmişi, aşıları ve sonraki doz tarihi](docs/ekran-goruntuleri/uye-saglik-kayitlari.png)
 
-## MCP sunucusu
+## Pati Asistanı
 
 Pati Asistanı, üyeye ait hayvanın kayıtlı yaşı, türü, ırkı, ağırlığı ve son muayenesi hakkında yanıt verir. Beslenme, diş bakımı, hareket, tüy bakımı, aşılar ve parazitlerden korunma gibi genel konularda uygulama içindeki kaynaklı yanıtları kullanır. Hastalık belirtisi veya acil durum bildirildiğinde kullanıcıyı veteriner değerlendirmesine yönlendirir. [WSAVA bakım rehberi](https://wsava.org/wp-content/uploads/2025/05/Principles-of-Wellness-FINAL.pdf) · [Veteriner değerlendirmesi gerektiren belirtiler](https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian)
 
@@ -232,7 +289,13 @@ Pati Asistanı, üyeye ait hayvanın kayıtlı yaşı, türü, ırkı, ağırlı
 
 “Yarın genel muayene için uygun saat var mı?” veya “Haftaya pazartesi Pamuk için aşı randevusu var mı?” gibi sorular `uygun_saatler` aracını çağırır. Sohbet **bugün**, **yarın**, **haftaya pazartesi** ve **21.12.2026** gibi tarihleri İstanbul saatine göre yorumlar. Üye evcil hayvanı, veterineri ve saati görüp **Onayla ve talep gönder** düğmesine bastığında `randevu_olustur` aracı randevuyu **Bekliyor** durumunda kaydeder. Saatin uygunluğu kaydetme sırasında yeniden kontrol edilir.
 
+“Pamuk’un randevusuna ne getirmeliyim?” sorusu yaklaşan randevunun kayıtlı hazırlık notunu, maddelerini ve **Randevuyu aç** bağlantısını gösterir.
+
+![Pati Asistanı’nın hazırlık notunu ve ilgili randevu bağlantısını gösteren sohbeti](docs/ekran-goruntuleri/pati-asistani.png)
+
 **Aşı takvimi** ve **Randevu al** bölümlerindeki hızlı işlemler de kullanılabilir. Harici bir MCP istemcisi için gerekli adres ve erişim anahtarı üst menüdeki **Hesap ayarları → MCP bağlantı ayarları** ekranındadır.
+
+## MCP sunucusu
 
 Uygulama `/mcp` adresinde Streamable HTTP üzerinden üç araç sunar. Araçlar hizmet, çalışma takvimi, hasta takibi ve randevu servislerini web panelleriyle paylaşır. [Resmî ASP.NET Core MCP SDK’sı](https://www.nuget.org/packages/ModelContextProtocol.AspNetCore/2.4.1)
 
@@ -252,6 +315,27 @@ Tarih `yyyy-MM-dd`, saat `HH:mm` biçiminde ve İstanbul saatine göre gönderil
 
 Anahtarın SHA-256 özeti veritabanında saklanır. MCP uç noktası geçerli bir üye anahtarı ister ve hayvan kayıtlarına anahtarın sahibi üzerinden erişir. Uygulama farklı bir alan adında çalıştırılacaksa sunucunun `AllowedHosts` ayarına o alan adı eklenir.
 
-Aşağıdaki örnekte MCP Inspector, test hesabındaki Pamuk adlı hayvanın aşı geçmişini ve sonraki doz tarihini döndürüyor.
+### MCP Inspector sonuçları
+
+`asi_takvimi` çağrısı Pamuk’un aşı geçmişini ve sonraki doz tarihini döndürür. Örnek girdi `{"hayvanAdi":"Pamuk"}`.
 
 ![MCP Inspector’da başarılı aşı takvimi çağrısı ve üç aracın listesi](docs/ekran-goruntuleri/mcp-asi-takvimi.png)
+
+`uygun_saatler` çağrısı seçilen hizmet ve tarih için uygun hekimi ve saatleri döndürür. Görseldeki örnek girdi `{"hizmetId":1,"tarih":"2026-12-21"}`. Kendi denemende kliniğin açık olduğu ileri tarihli bir gün seç.
+
+![MCP Inspector’da uygun veteriner ve saatlerin listelendiği sonuç](docs/ekran-goruntuleri/mcp-uygun-saatler.png)
+
+`randevu_olustur` çağrısı seçilen saat için yeni randevu kimliğini ve **Bekliyor** durumunu döndürür. Görseldeki araç çağrısının girdisi aşağıdadır. Kimlikleri ve saati kendi test hesabındaki kayıtlar ve uygun saatler sonucuna göre seç.
+
+```json
+{"evcilHayvanId":1,"hizmetId":1,"veterinerId":1,"tarih":"2026-12-21","saat":"09:00"}
+```
+
+![MCP Inspector’da Bekliyor durumunda oluşturulan randevu](docs/ekran-goruntuleri/mcp-randevu-olustur.png)
+
+## Doğrulama
+
+- Temiz bir Git arşivi .NET 10 ile derlendi. Uygulama boş klasörde SQLite dosyasını oluşturdu ve 11 migration’ı uyguladı. Ders yönetici girişi ve yeni üye kaydı çalıştı.
+- Hizmet, veteriner, evcil hayvan, aşı ve randevu işlemleri, süreye bağlı çakışmalar ve iki kullanıcının aynı saati istemesi kontrol edildi.
+- Üye ve hekim hesaplarının yetki kapsamı, bildirimlerin doğru üyeye ulaşması, hazırlık listesi ve muayene geçmişi test edildi.
+- REST uçlarının filtre, DTO ve durum kodları doğrulandı. Üç MCP aracı Inspector’dan çağrıldı. Aynı saat tekrar istendiğinde çakışma döndü ve yetkisiz kayıt erişimi engellendi.
