@@ -36,6 +36,9 @@ public sealed class PatiAsistaniController(HastaTakibi hastalar, HizmetKatalogu 
                 cevap.Secenekler,
                 cevap.Randevu,
                 cevap.Kaynak,
+                randevuDetayi = cevap.RandevuDetayId is int randevuId
+                    ? Url.Action(nameof(RandevularController.Detay), "Randevular", new { id = randevuId }, null, null, "randevu-hazirlik")
+                    : null,
                 saglikKayitlari = cevap.EvcilHayvanId is int id
                     ? Url.Action(nameof(EvcilHayvanlarController.Detay), "EvcilHayvanlar", new { id })
                     : null

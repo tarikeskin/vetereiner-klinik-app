@@ -6,7 +6,7 @@
 
 <section class="editor" aria-labelledby="form-baslik">
     <h1 id="form-baslik">@ViewData["Title"]</h1>
-    <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+    <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="ModelOnly" role="alert"></div>
 
         <label asp-for="Form.Ad"></label>
@@ -28,6 +28,23 @@
         <label asp-for="Form.Kilo"></label>
         <input asp-for="Form.Kilo" type="number" min="0.001" step="any" inputmode="decimal" required>
         <span asp-validation-for="Form.Kilo"></span>
+
+        <label asp-for="Form.Alerjiler"></label>
+        <textarea asp-for="Form.Alerjiler" rows="2" maxlength="@EvcilHayvan.SaglikNotuSiniri"></textarea>
+        <span asp-validation-for="Form.Alerjiler"></span>
+
+        <label asp-for="Form.DuzenliIlaclar"></label>
+        <textarea asp-for="Form.DuzenliIlaclar" rows="2" maxlength="@EvcilHayvan.SaglikNotuSiniri"></textarea>
+        <span asp-validation-for="Form.DuzenliIlaclar"></span>
+
+        <label asp-for="Form.Fotograf"></label>
+        <input asp-for="Form.Fotograf" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="fotograf-ipucu">
+        <small id="fotograf-ipucu">JPEG, PNG veya WebP · en fazla 2 MB</small>
+        <span asp-validation-for="Form.Fotograf"></span>
+        @if (Model.FotografVar)
+        {
+            <label class="saglik-fotografi-kaldir"><input asp-for="Form.FotografiKaldir"> @Html.DisplayNameFor(m => m.Form.FotografiKaldir)</label>
+        }
 
         <button class="action" type="submit">Kaydet</button>
     </form>

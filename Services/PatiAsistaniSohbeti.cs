@@ -22,6 +22,8 @@ public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, HizmetKata
         var kelimeler = metin.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (PatiAsistaniSaglik.BelirtiYaniti(metin) is { } belirtiYaniti)
             return belirtiYaniti;
+        if (HazirlikSorusu(metin, kelimeler))
+            return await RandevuHazirliginiCevapla(uyeId, soru, metin, secilenHayvanId, iptal);
         if (RandevuSorusu(kelimeler))
             return await RandevuSaatleriniCevapla(uye, uyeId, soru, metin, secilenHayvanId, iptal);
 
@@ -38,7 +40,7 @@ public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, HizmetKata
                     "hangi irk", "hangi tur", "turu ne", "cinsi", "hayvan bilgiler", "hakkinda ne biliyorsun", "hakkinda bilgi"))
                 return await HayvanKaydiniCevapla(uyeId, metin, secilenHayvanId, muayeneSorusu, iptal);
 
-            return new("Hayvanının yaşı, kilosu, aşı ve muayene kayıtları ile uygun randevu saatlerini sorabilirsin. Beslenme, diş bakımı, egzersiz ve parazitlerden korunma hakkında da bilgi verebilirim.");
+            return new("Hayvanının yaşı, kilosu, aşı ve muayene kayıtları, uygun randevu saatleri ve yaklaşan randevunun hazırlıkları hakkında soru sorabilirsin. Beslenme, diş bakımı, egzersiz ve parazitlerden korunma hakkında da bilgi verebilirim.");
         }
 
         var hayvanlar = await HayvanlariGetir(uyeId, iptal);
@@ -71,6 +73,52 @@ public sealed partial class PatiAsistaniSohbeti(HastaTakibi hastalar, HizmetKata
             : SonrakiDozYaniti(takvim);
         return new(metinYaniti, EvcilHayvanId: hayvan.Id);
     }
+
+    private async Task<PatiAsistaniCevabi> RandevuHazirliginiCevapla(string uyeId, string soru, string metin,
+        int? secilenHayvanId, CancellationToken iptal)
+    {
+        var hayvanlar = await HayvanlariGetir(uyeId, iptal);
+        if (hayvanlar.Length == 0)
+            return new("Randevu kaydına bakabilmem için önce Üye panelinden evcil hayvanını ekle.");
+
+        var eslesenler = hayvanlar.Where(h => AdGeciyor(metin, h.Ad)).ToArray();
+        var adaylar = eslesenler.Length == 0 ? hayvanlar : eslesenler;
+        var hayvan = secilenHayvanId is int id ? Array.Find(adaylar, h => h.Id == id)
+            : adaylar.Length == 1 ? adaylar[0] : null;
+        if (hayvan == null)
+            return new("Hangi evcil hayvanının randevu hazırlığına bakayım?", adaylar);
+
+        var simdi = CalismaTakvimi.KlinikZamani;
+        var tarih = PatiAsistaniRandevuTarihi.Coz(soru, metin, DateOnly.FromDateTime(simdi));
+        var yaklasanlar = randevular.YaklasanRandevular(uyeId, simdi).AsNoTracking()
+            .Where(r => r.EvcilHayvanId == hayvan.Id);
+        if (tarih is DateOnly gun)
+        {
+            var baslangic = gun.ToDateTime(TimeOnly.MinValue);
+            var bitis = gun.ToDateTime(TimeOnly.MaxValue);
+            yaklasanlar = yaklasanlar.Where(r => r.Baslangic >= baslangic && r.Baslangic <= bitis);
+        }
+
+        var randevu = await yaklasanlar.Include(r => r.Hizmet).Include(r => r.HazirlikMaddeleri)
+            .OrderBy(r => r.Baslangic).ThenBy(r => r.Id).FirstOrDefaultAsync(iptal);
+        if (randevu == null)
+            return new(tarih.HasValue ? $"{hayvan.Ad} için {TarihiYaz(tarih.Value)} günü yaklaşan randevu bulunmuyor."
+                : $"{hayvan.Ad} için yaklaşan bir randevu bulunmuyor.");
+
+        var yanit = new StringBuilder($"{hayvan.Ad} · {randevu.Hizmet.Ad} · {randevu.Baslangic.ToString("d MMMM yyyy HH:mm", Turkce)} · {randevu.DurumMetni}");
+        if (randevu.HazirlikNotu is { Length: > 0 } not) yanit.Append("\nHazırlık notu · ").Append(not);
+        foreach (var madde in randevu.HazirlikMaddeleri.OrderBy(m => m.Id))
+            yanit.Append(madde.Tamamlandi ? "\n✓ " : "\n• ").Append(madde.Metin);
+        if (string.IsNullOrWhiteSpace(randevu.HazirlikNotu) && randevu.HazirlikMaddeleri.Count == 0)
+            yanit.Append("\nBu randevu için henüz hazırlık bilgisi eklenmemiş.");
+
+        return new(yanit.ToString(), RandevuDetayId: randevu.Id);
+    }
+
+    private static bool HazirlikSorusu(string metin, string[] kelimeler) =>
+        PatiAsistaniSaglik.KokVar(metin, "ne getirm", "ne goturm", "yanimda ne", "gelmeden once ne", "hazirlik not") ||
+        kelimeler.Any(k => k.StartsWith("randevu", StringComparison.Ordinal)) &&
+        PatiAsistaniSaglik.KokVar(metin, "hazir", "getir", "gotur", "ne iste", "yanimda");
 
     private async Task<PatiAsistaniCevabi> HayvanKaydiniCevapla(string uyeId, string metin,
         int? secilenHayvanId, bool muayeneSorusu, CancellationToken iptal)
@@ -230,5 +278,6 @@ public sealed record PatiAsistaniHayvani(int Id, string Ad, string Tur, string I
 public sealed record PatiAsistaniRandevuSecimi(int HizmetId, string HizmetAdi, DateOnly Tarih,
     IReadOnlyList<HekimSaatleri> Veterinerler, IReadOnlyList<PatiAsistaniHayvani> Hayvanlar, int? EvcilHayvanId);
 public sealed record PatiAsistaniCevabi(string Metin, IReadOnlyList<PatiAsistaniHayvani>? Secenekler = null,
-    int? EvcilHayvanId = null, PatiAsistaniRandevuSecimi? Randevu = null, PatiAsistaniKaynak? Kaynak = null);
+    int? EvcilHayvanId = null, PatiAsistaniRandevuSecimi? Randevu = null, PatiAsistaniKaynak? Kaynak = null,
+    int? RandevuDetayId = null);
 public sealed record PatiAsistaniKaynak(string Baslik, string Url);

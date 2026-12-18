@@ -1,5 +1,5 @@
 @using System.Globalization
-@model IReadOnlyList<RandevuBildirimiSatiri>
+@model UyeBildirimleri
 @{
     ViewData["Title"] = "Bildirimler";
     var turkce = CultureInfo.GetCultureInfo("tr-TR");
@@ -10,18 +10,64 @@
     <div class="patient-header">
         <h1 id="bildirimler-baslik">Bildirimler</h1>
     </div>
-    @if (Model.Count == 0)
+    @if (Model.RandevuBildirimleri.Count == 0 && Model.Hatirlatmalar.Count == 0)
     {
         <p class="patient-panel">Henüz bildirimin yok.</p>
     }
-    else
+    @if (Model.Hatirlatmalar.Count > 0)
     {
+        <section aria-labelledby="hatirlatmalar-baslik">
+            <h2 id="hatirlatmalar-baslik">Yaklaşan hatırlatmalar</h2>
+            <ul class="patient-grid randevu-listesi">
+                @foreach (var hatirlatma in Model.Hatirlatmalar)
+                {
+                    var randevu = hatirlatma.Tur == HatirlatmaTuru.Randevu;
+                    var baglanti = randevu ? "Randevuyu aç" : "Aşı dozunu aç";
+                    <li class="patient-panel card-journey @(!hatirlatma.Okundu ? "bildirim-yeni" : null)">
+                        <div class="randevu-kart-ust">
+                            <h3>@(randevu ? "Randevu yaklaşıyor" : "Aşı dozu yaklaşıyor")</h3>
+                            @if (!hatirlatma.Okundu) { <span class="bildirim-rozeti">Yeni</span> }
+                        </div>
+                        <p><strong>@hatirlatma.HayvanAdi</strong> · @hatirlatma.Konu</p>
+                        <p class="muayene-tarihi">
+                            <time datetime="@hatirlatma.Tarih.ToString(randevu ? "s" : "yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                                @hatirlatma.Tarih.ToString(randevu ? "d MMMM yyyy HH:mm" : "d MMMM yyyy", turkce)
+                            </time>
+                        </p>
+                        @if (!hatirlatma.Okundu)
+                        {
+                            <form class="randevu-kart-islemleri" asp-action="HatirlatmaOku" asp-route-id="@hatirlatma.KayitId" method="post">
+                                <input type="hidden" name="tur" value="@hatirlatma.Tur">
+                                <input type="hidden" name="tarih" value="@hatirlatma.Tarih.ToString("s", CultureInfo.InvariantCulture)">
+                                <button class="card-action card-action--primary" type="submit">
+                                    <span class="card-action-icon" aria-hidden="true">↗</span> @baglanti
+                                </button>
+                            </form>
+                        }
+                        else if (randevu)
+                        {
+                            <a class="card-action" asp-controller="Randevular" asp-action="Detay" asp-route-id="@hatirlatma.KayitId">@baglanti</a>
+                        }
+                        else
+                        {
+                            <a class="card-action" asp-controller="EvcilHayvanlar" asp-action="Detay" asp-route-id="@hatirlatma.EvcilHayvanId"
+                               asp-fragment="@($"asi-doz-{hatirlatma.KayitId}")">@baglanti</a>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+    @if (Model.RandevuBildirimleri.Count > 0)
+    {
+        <section aria-labelledby="randevu-bildirimleri-baslik">
+        <h2 id="randevu-bildirimleri-baslik">Randevu güncellemeleri</h2>
         <ul class="patient-grid randevu-listesi">
-            @foreach (var bildirim in Model)
+            @foreach (var bildirim in Model.RandevuBildirimleri)
             {
                 <li class="patient-panel card-journey @(!bildirim.Okundu ? "bildirim-yeni" : null)">
                     <div class="randevu-kart-ust">
-                        <h2>@bildirim.Baslik</h2>
+                        <h3>@bildirim.Baslik</h3>
                         @if (!bildirim.Okundu)
                         {
                             <span class="bildirim-rozeti">Yeni</span>
@@ -49,5 +95,6 @@
                 </li>
             }
         </ul>
+        </section>
     }
 </section>

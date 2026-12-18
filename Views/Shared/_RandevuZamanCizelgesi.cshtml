@@ -1,0 +1,34 @@
+@using System.Globalization
+@model Randevu
+@{
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+    var reddedildi = Model.Durum == RandevuDurumu.Reddedildi;
+    var kararTuru = reddedildi ? RandevuDurumu.Reddedildi : RandevuDurumu.Onaylandi;
+    var kararZamani = Model.Bildirimler.FirstOrDefault(b => b.Durum == kararTuru)?.OlusmaZamani;
+    var adimlar = new List<(string Ad, DateTime? Zaman, bool Gerceklesti)>
+    {
+        ("Talep oluşturuldu", Model.TalepZamani, true),
+        (reddedildi ? "Reddedildi" : "Onaylandı", kararZamani, Model.Durum != RandevuDurumu.Bekliyor)
+    };
+    if (!reddedildi)
+        adimlar.Add(("Tamamlandı", Model.TamamlanmaZamani, Model.Durum == RandevuDurumu.Tamamlandi));
+}
+<section class="patient-panel" aria-labelledby="randevu-zaman-cizelgesi">
+    <h2 id="randevu-zaman-cizelgesi">Randevu zaman çizelgesi</h2>
+    <ol class="randevu-cizelgesi">
+        @foreach (var adim in adimlar)
+        {
+            <li class="@(adim.Gerceklesti ? "cizelge-gerceklesti" : null)">
+                <strong>@adim.Ad</strong>
+                @if (adim.Zaman is DateTime zaman)
+                {
+                    <time datetime="@zaman.ToString("s", CultureInfo.InvariantCulture)">@zaman.ToString("d MMMM yyyy HH:mm", turkce)</time>
+                }
+                else
+                {
+                    <span>@(adim.Gerceklesti ? "Tarih kaydedilmemiş" : "Bekliyor")</span>
+                }
+            </li>
+        }
+    </ol>
+</section>

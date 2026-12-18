@@ -716,10 +716,6 @@ h2 {
     margin-top: auto;
 }
 
-.randevu-yonetim-islemleri {
-    margin-bottom: 1rem;
-}
-
 .patient-panel.bildirim-yeni {
     border-color: var(--field-border);
     border-inline-start: 4px solid var(--eucalyptus);

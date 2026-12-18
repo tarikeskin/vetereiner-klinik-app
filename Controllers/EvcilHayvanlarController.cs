@@ -20,7 +20,7 @@ public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip, Ran
         View(await Hayvanlarim.AsNoTracking().OrderBy(h => h.Ad).ThenBy(h => h.Id).ToListAsync());
 
     [HttpGet]
-    public async Task<IActionResult> Detay([FromRoute] int id)
+    public async Task<IActionResult> Detay([FromRoute] int id, CancellationToken iptal)
     {
         var uyeId = UyeId;
         if (uyeId == null) return Forbid();
@@ -31,11 +31,21 @@ public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip, Ran
 
         var muayeneler = await randevular.MuayeneGecmisi(uyeId, id).ToListAsync();
 
-        return View(new UyeHastaDetayi(hayvan, HastaTakibi.TakvimHazirla(hayvan.AsiKayitlari), muayeneler));
+        return View(new UyeHastaDetayi(hayvan, HastaTakibi.TakvimHazirla(hayvan.AsiKayitlari), muayeneler,
+            await takip.FotografVar(id, iptal)));
     }
 
     [HttpGet]
-    public async Task<IActionResult> Duzenle([FromRoute] int? id)
+    public async Task<IActionResult> Fotograf([FromRoute] int id, CancellationToken iptal)
+    {
+        var fotograf = await takip.FotografiGetir(Hayvanlarim.Where(h => h.Id == id).Select(h => h.Id), iptal);
+        if (fotograf == null) return NotFound();
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(fotograf.Veri, fotograf.IcerikTuru);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Duzenle([FromRoute] int? id, CancellationToken iptal)
     {
         if (!ModelState.IsValid) return BadRequest();
         if (id == null) return View(new EvcilHayvanDuzenleme(null, new EvcilHayvanFormu()));
@@ -49,13 +59,16 @@ public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip, Ran
             Tur = hayvan.Tur,
             Irk = hayvan.Irk,
             DogumTarihi = hayvan.DogumTarihi,
-            Kilo = hayvan.Kilo
+            Kilo = hayvan.Kilo,
+            Alerjiler = hayvan.Alerjiler,
+            DuzenliIlaclar = hayvan.DuzenliIlaclar
         };
-        return View(new EvcilHayvanDuzenleme(id, form));
+        return View(new EvcilHayvanDuzenleme(id, form, await takip.FotografVar(hayvan.Id, iptal)));
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Duzenle([FromRoute] int? id, [Bind(Prefix = "Form")] EvcilHayvanFormu form)
+    [HttpPost, RequestSizeLimit(3 * 1024 * 1024)]
+    public async Task<IActionResult> Duzenle([FromRoute] int? id, [Bind(Prefix = "Form")] EvcilHayvanFormu form,
+        CancellationToken iptal)
     {
         var uyeId = UyeId;
         if (uyeId == null) return Forbid();
@@ -78,16 +91,56 @@ public sealed class EvcilHayvanlarController(KlinikDb db, HastaTakibi takip, Ran
                 ModelState.AddModelError("Form.DogumTarihi", "Doğum tarihi mevcut aşı kayıtlarından sonra olamaz.");
         }
 
-        if (!ModelState.IsValid) return View(new EvcilHayvanDuzenleme(id, form));
+        EvcilHayvanFotografi? yuklenen = null;
+        if (form.Fotograf is { Length: > 0 } dosya)
+        {
+            if (dosya.Length > EvcilHayvanFotografi.BoyutSiniri)
+                ModelState.AddModelError("Form.Fotograf", "Fotoğraf en fazla 2 MB olabilir.");
+            else
+            {
+                using var icerik = new MemoryStream((int)dosya.Length);
+                await dosya.CopyToAsync(icerik, iptal);
+                var veri = icerik.ToArray();
+                if (EvcilHayvanFotografi.IcerikTurunuBul(veri) is { } tur)
+                    yuklenen = new EvcilHayvanFotografi { IcerikTuru = tur, Veri = veri };
+                else
+                    ModelState.AddModelError("Form.Fotograf", "JPEG, PNG veya WebP biçiminde bir fotoğraf seçin.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+            return View(new EvcilHayvanDuzenleme(id, form, id.HasValue && await takip.FotografVar(id.Value, iptal)));
 
         hayvan.Ad = form.Ad.Trim();
         hayvan.Tur = form.Tur.Trim();
         hayvan.Irk = form.Irk.Trim();
         hayvan.DogumTarihi = form.DogumTarihi!.Value;
         hayvan.Kilo = form.Kilo!.Value;
+        hayvan.Alerjiler = form.Alerjiler?.Trim();
+        hayvan.DuzenliIlaclar = form.DuzenliIlaclar?.Trim();
         if (!id.HasValue) db.EvcilHayvanlar.Add(hayvan);
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
+        await db.SaveChangesAsync(iptal);
+
+        if (yuklenen != null || form.FotografiKaldir)
+        {
+            var mevcut = await db.EvcilHayvanFotograflari.FindAsync([hayvan.Id], iptal);
+            if (yuklenen != null)
+            {
+                if (mevcut == null)
+                {
+                    yuklenen.EvcilHayvanId = hayvan.Id;
+                    db.EvcilHayvanFotograflari.Add(yuklenen);
+                }
+                else
+                {
+                    mevcut.Veri = yuklenen.Veri;
+                    mevcut.IcerikTuru = yuklenen.IcerikTuru;
+                }
+            }
+            else if (mevcut != null) db.EvcilHayvanFotograflari.Remove(mevcut);
+            await db.SaveChangesAsync(iptal);
+        }
+        await transaction.CommitAsync(iptal);
 
         TempData["HastaMesaji"] = "Evcil hayvan bilgileri kaydedildi.";
         return RedirectToAction(nameof(Detay), new { hayvan.Id });

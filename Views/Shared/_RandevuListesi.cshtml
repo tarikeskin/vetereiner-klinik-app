@@ -1,50 +1,65 @@
 @using System.Globalization
-@model IReadOnlyList<Randevu>
+@model IReadOnlyList<RandevuListeSatiri>
 @{
     var turkce = CultureInfo.GetCultureInfo("tr-TR");
     var yonetim = ViewData["RandevuYonetimi"] is true;
     var admin = yonetim && User.IsInRole("Admin");
 }
 
-<ul class="patient-grid randevu-listesi">
-    @foreach (var randevu in Model)
+<ul class="patient-grid randevu-listesi randevu-kartlari">
+    @foreach (var satir in Model)
     {
-        <li class="patient-panel card-journey">
+        var randevu = satir.Randevu;
+        var baslangic = randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce);
+        <li class="patient-panel card-journey randevu-kart">
             <div class="randevu-kart-ust">
                 <h2>@randevu.EvcilHayvan.Ad</h2>
                 <span class="randevu-durum randevu-durum-@randevu.Durum">@randevu.DurumMetni</span>
             </div>
-            <p>@randevu.Hizmet.Ad · @randevu.Veteriner.Ad</p>
-            <p><time datetime="@randevu.Baslangic.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture)">@randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</time></p>
-            <div class="card-actions randevu-kart-islemleri">
-                <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id">
-                    <span class="card-action-icon" aria-hidden="true">↗</span> Randevuyu aç
-                    <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span>
-                </a>
-                @if (!yonetim && !string.IsNullOrWhiteSpace(randevu.HazirlikNotu))
-                {
-                    <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id" asp-fragment="hazirlik-notu-baslik">
-                        <span class="card-action-icon" aria-hidden="true">≡</span> Hazırlık notunu gör
-                        <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @randevu.Baslangic.ToString("d MMMM yyyy HH:mm", turkce)</span>
+            @if (yonetim)
+            {
+                <dl class="randevu-kart-sahibi">
+                    <dt>Hayvan sahibi</dt>
+                    <dd><bdi>@(satir.SahipEposta ?? "E-posta kaydı yok")</bdi></dd>
+                </dl>
+            }
+            <div class="randevu-kart-ozet">
+                <p>@randevu.Hizmet.Ad · @randevu.Veteriner.Ad</p>
+                <p><time datetime="@randevu.Baslangic.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture)">@baslangic</time></p>
+            </div>
+            <div class="randevu-kart-islemleri">
+                <div class="randevu-kart-dugmeleri">
+                    <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id">
+                        <span class="card-action-icon" aria-hidden="true">↗</span> Randevuyu aç
+                        <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @baslangic</span>
                     </a>
-                }
-                @if (yonetim && randevu.Durum == RandevuDurumu.Onaylandi)
-                {
-                    <a class="card-action card-action--primary" asp-action="Detay" asp-route-id="@randevu.Id" asp-fragment="muayene-form-baslik">
-                        <span class="card-action-icon" aria-hidden="true">✓</span> Tamamla
-                    </a>
-                }
-                @if (admin && randevu.YonetimDuzenleyebilir)
-                {
-                    <a class="card-action" asp-action="Duzenle" asp-route-id="@randevu.Id">
-                        <span class="card-action-icon" aria-hidden="true">✎</span> Düzenle
-                    </a>
-                }
+                    @if (!yonetim && !string.IsNullOrWhiteSpace(randevu.HazirlikNotu))
+                    {
+                        <a class="card-action" asp-action="Detay" asp-route-id="@randevu.Id" asp-fragment="hazirlik-notu-baslik">
+                            <span class="card-action-icon" aria-hidden="true">≡</span> Hazırlık notunu gör
+                            <span class="visually-hidden"> · @randevu.EvcilHayvan.Ad · @baslangic</span>
+                        </a>
+                    }
+                    @if (yonetim && randevu.Durum == RandevuDurumu.Onaylandi)
+                    {
+                        <a class="card-action card-action--primary" asp-action="Detay" asp-route-id="@randevu.Id" asp-fragment="muayene-form-baslik">
+                            <span class="card-action-icon" aria-hidden="true">✓</span> Tamamla
+                        </a>
+                    }
+                </div>
                 @if (admin)
                 {
-                    <a class="card-action card-action--danger" asp-action="Sil" asp-route-id="@randevu.Id">
-                        <span class="card-action-icon" aria-hidden="true">×</span> Sil
-                    </a>
+                    <div class="randevu-kart-dugmeleri randevu-kart-yonetim">
+                        @if (randevu.YonetimDuzenleyebilir)
+                        {
+                            <a class="card-action" asp-action="Duzenle" asp-route-id="@randevu.Id">
+                                <span class="card-action-icon" aria-hidden="true">✎</span> Düzenle
+                            </a>
+                        }
+                        <a class="card-action card-action--danger" asp-action="Sil" asp-route-id="@randevu.Id">
+                            <span class="card-action-icon" aria-hidden="true">×</span> Sil
+                        </a>
+                    </div>
                 }
             </div>
         </li>

@@ -22,7 +22,10 @@
     </div>
 </section>
 <section id="hizmetler" class="section">
-    <h2>Klinik hizmetleri</h2>
+    <header class="klinik-hizmet-baslik">
+        <h2>Klinik hizmetleri</h2>
+        <a class="klinik-kesfet" href="#hakkimizda">Hakkımızda <span aria-hidden="true">↘</span></a>
+    </header>
     <div class="cards">
     @if (Model.Hizmetler.Count == 0) { <p>Henüz hizmet tanımlanmadı.</p> }
     @foreach (var h in Model.Hizmetler)
@@ -88,3 +91,6 @@
         }
     </section>
 }
+<partial name="_Hakkimizda" />
+@section Styles { <link rel="stylesheet" href="~/css/hakkimizda.css" asp-append-version="true"> }
+@section Scripts { <script src="~/js/hakkimizda.js" asp-append-version="true" defer></script> }

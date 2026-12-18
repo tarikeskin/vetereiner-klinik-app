@@ -2,6 +2,10 @@ using System.Globalization;
 
 namespace VeterinerKlinigi.Models;
 
+public sealed record RandevuListeSatiri(Randevu Randevu, string? SahipEposta);
+public sealed record HekimGunlukTakvimi(DateOnly Tarih, IReadOnlyList<Randevu> Randevular);
+public sealed record RandevuYonetimDetayi(Randevu Randevu, string? SahipEposta, HayvanSaglikKarti SaglikKarti);
+
 public sealed record RandevuFormSayfasi(int? Id, int? EvcilHayvanId, int? HizmetId, DateOnly Tarih,
     IReadOnlyList<EvcilHayvan> Hayvanlar, IReadOnlyList<Hizmet> Hizmetler, IReadOnlyList<HekimSaatleri> Hekimler,
     string? SeciliSaat = null, bool Yonetim = false);

@@ -13,6 +13,13 @@ public sealed class HastaTakibi(KlinikDb db)
     public IQueryable<EvcilHayvan> SahibeAit(string? sahipId) =>
         db.EvcilHayvanlar.Where(hayvan => hayvan.SahipId == sahipId);
 
+    public Task<bool> FotografVar(int hayvanId, CancellationToken iptal) =>
+        db.EvcilHayvanFotograflari.AnyAsync(f => f.EvcilHayvanId == hayvanId, iptal);
+
+    public Task<EvcilHayvanFotografi?> FotografiGetir(IQueryable<int> gorulebilenHayvanlar, CancellationToken iptal) =>
+        db.EvcilHayvanFotograflari.AsNoTracking()
+            .SingleOrDefaultAsync(f => gorulebilenHayvanlar.Contains(f.EvcilHayvanId), iptal);
+
     public async Task<AsiTakvimiSonucu?> AsiTakvimiGetir(string uyeId, int evcilHayvanId, CancellationToken iptal)
     {
         var hayvan = await SahibeAit(uyeId).AsNoTracking().Include(h => h.AsiKayitlari)

@@ -1,0 +1,61 @@
+@using System.Globalization
+@using VeterinerKlinigi.Services
+@model HekimGunlukTakvimi
+@{
+    ViewData["Title"] = "Günlük takvim";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+    var iso = Model.Tarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+<section class="section patient-area detail-view" aria-labelledby="takvim-baslik">
+    <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Randevu yönetimi</a>
+    <div class="patient-header">
+        <div>
+            <h1 id="takvim-baslik">Günlük takvim</h1>
+            <p><time datetime="@iso">@Model.Tarih.ToString("d MMMM yyyy dddd", turkce)</time></p>
+        </div>
+        <div class="patient-actions">
+            @if (Model.Tarih > DateOnly.MinValue)
+            {
+                <a class="card-action" asp-action="Takvim" asp-route-tarih="@Model.Tarih.AddDays(-1).ToString("yyyy-MM-dd")">← Önceki gün</a>
+            }
+            @if (Model.Tarih != CalismaTakvimi.Bugun)
+            {
+                <a class="card-action" asp-action="Takvim">Bugün</a>
+            }
+            @if (Model.Tarih < DateOnly.MaxValue)
+            {
+                <a class="card-action" asp-action="Takvim" asp-route-tarih="@Model.Tarih.AddDays(1).ToString("yyyy-MM-dd")">Sonraki gün →</a>
+            }
+        </div>
+    </div>
+    <form asp-action="Takvim" method="get" class="patient-panel takvim-tarih-secimi">
+        <label for="takvim-tarih">Takvim tarihi</label>
+        <input id="takvim-tarih" type="date" name="tarih" value="@iso" required>
+        <button class="card-action card-action--primary" type="submit">Günü göster</button>
+    </form>
+    @if (Model.Randevular.Count == 0)
+    {
+        <p class="patient-panel">Bu güne ait planlanmış randevu yok.</p>
+    }
+    @foreach (var hekim in Model.Randevular.GroupBy(r => r.VeterinerId).OrderBy(g => g.First().Veteriner.Ad))
+    {
+        <section class="patient-panel" aria-labelledby="takvim-hekim-@hekim.Key">
+            <h2 id="takvim-hekim-@hekim.Key">@hekim.First().Veteriner.Ad</h2>
+            <ol class="hekim-takvim-listesi">
+                @foreach (var randevu in hekim)
+                {
+                    <li>
+                        <a class="hekim-takvim-randevusu" asp-action="Detay" asp-route-id="@randevu.Id">
+                            <span class="takvim-randevu-saati">
+                                <strong>@randevu.Baslangic.ToString("HH:mm")–@randevu.Bitis.ToString("HH:mm")</strong>
+                                <small>@randevu.SureDakika dakika</small>
+                            </span>
+                            <span><strong>@randevu.EvcilHayvan.Ad</strong><small>@randevu.Hizmet.Ad</small></span>
+                            <span class="randevu-durum randevu-durum-@randevu.Durum">@randevu.DurumMetni</span>
+                        </a>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+</section>

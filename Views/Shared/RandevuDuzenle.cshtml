@@ -40,16 +40,20 @@
     }
     else
     {
-        <form asp-action="Duzenle" asp-route-id="@Model.Id" method="get" class="schedule-row randevu-filtre">
-            <label>Evcil hayvan
-                <select name="evcilHayvanId" required>
-                    <option value="" selected="@(hayvan == null)" disabled>Evcil hayvan seç</option>
-                    @foreach (var kayit in Model.Hayvanlar)
-                    {
-                        <option value="@kayit.Id" selected="@(kayit.Id == Model.EvcilHayvanId)">@kayit.Ad</option>
-                    }
-                </select>
-            </label>
+        <form asp-action="Duzenle" asp-route-id="@Model.Id" method="get" class="schedule-row randevu-filtre" data-randevu-hayvan-secimi>
+            <div class="randevu-filtre-hayvan">
+                <label>Evcil hayvan
+                    <select name="evcilHayvanId" required>
+                        <option value="" selected="@(hayvan == null)" disabled>Evcil hayvan seç</option>
+                        @foreach (var kayit in Model.Hayvanlar)
+                        {
+                            <option value="@kayit.Id" selected="@(kayit.Id == Model.EvcilHayvanId)"
+                                    data-hayvan-yuzu="@kayit.TurSimgesi">@kayit.Ad</option>
+                        }
+                    </select>
+                </label>
+                <partial name="_RandevuHayvanYuzu" model="@(hayvan?.TurSimgesi ?? "diger")" />
+            </div>
             <label>Hizmet
                 <select name="hizmetId" required>
                     <option value="" selected="@(hizmet == null)" disabled>Hizmet seç</option>

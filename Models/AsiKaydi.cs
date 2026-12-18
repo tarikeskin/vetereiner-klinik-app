@@ -8,4 +8,5 @@ public sealed class AsiKaydi
     public string Ad { get; set; } = "";
     public DateOnly UygulamaTarihi { get; set; }
     public DateOnly? SonrakiDozTarihi { get; set; }
+    public DateOnly? OkunanHatirlatmaTarihi { get; set; }
 }

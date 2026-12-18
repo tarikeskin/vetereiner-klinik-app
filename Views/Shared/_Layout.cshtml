@@ -1,6 +1,7 @@
 @using System.Security.Claims
 @inject VeterinerKlinigi.Services.OturumBilgileri Oturum
 @inject VeterinerKlinigi.Services.RandevuIslemleri RandevuIslemleri
+@inject VeterinerKlinigi.Services.KlinikHatirlatmalari KlinikHatirlatmalari
 @{
     var oturumAcik = User.Identity?.IsAuthenticated == true;
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -17,7 +18,9 @@
     @if (oturumAcik)
     {
         <link rel="stylesheet" href="~/css/kartlar.css" asp-append-version="true">
+        <link rel="stylesheet" href="~/css/klinik-takip.css" asp-append-version="true">
     }
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="@(ViewData["HesapEkrani"] is true ? "auth-page" : "panel-page")">
 <partial name="_KlinikArkaPlani" />
@@ -41,8 +44,10 @@
             }
             @if (User.IsInRole("Üye"))
             {
-                var okunmamis = await RandevuIslemleri.OkunmamisBildirimSayisi(
-                    User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", Context.RequestAborted);
+                var uyeId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+                var okunmamis = ViewData["OkunmamisBildirimSayisi"] is int sayi ? sayi :
+                    await RandevuIslemleri.OkunmamisBildirimSayisi(uyeId, Context.RequestAborted) +
+                    (await KlinikHatirlatmalari.Listele(uyeId, Context.RequestAborted)).Count(h => !h.Okundu);
                 <a class="site-nav-link" asp-controller="EvcilHayvanlar" asp-action="Index" aria-current="@(controller == "EvcilHayvanlar" ? "page" : null)">Üye paneli</a>
                 <a class="site-nav-link" asp-controller="Randevular" asp-action="Index" aria-current="@(controller == "Randevular" ? "page" : null)">Randevularım</a>
                 <a class="site-nav-link" asp-controller="Bildirimler" asp-action="Index" aria-current="@(controller == "Bildirimler" ? "page" : null)">

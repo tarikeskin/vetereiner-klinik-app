@@ -4,7 +4,7 @@
     ViewData["Title"] = kayit ? "Üye ol" : "Giriş yap";
     ViewData["HesapEkrani"] = true;
 }
-<div class="auth-stage">
+<div class="auth-stage @(!kayit ? "auth-stage--hikaye" : null)">
     <section class="auth-shell @(kayit ? "auth-shell--signup" : null)" aria-labelledby="hesap-baslik">
         <div class="auth-media" aria-hidden="true">
             <img src="~/images/klinik-dostlari-illustrasyon.webp" asp-append-version="true" alt=""
@@ -51,5 +51,27 @@
             </form>
         </div>
     </section>
+    @if (!kayit)
+    {
+        <a class="auth-scroll-link" href="#hakkimizda" aria-describedby="hakkimizda-baslik">
+            Kaydırarak devam edin <span aria-hidden="true">↓</span>
+        </a>
+    }
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@if (!kayit)
+{
+    <partial name="_Hakkimizda" />
+}
+@section Styles {
+    @if (!kayit)
+    {
+        <link rel="stylesheet" href="~/css/hakkimizda.css" asp-append-version="true">
+    }
+}
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (!kayit)
+    {
+        <script src="~/js/hakkimizda.js" asp-append-version="true" defer></script>
+    }
+}

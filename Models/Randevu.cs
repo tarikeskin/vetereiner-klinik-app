@@ -27,11 +27,15 @@ public sealed class Randevu
     public int SureDakika { get; set; }
     public decimal Ucret { get; set; }
     public RandevuDurumu Durum { get; set; }
+    public DateTime? TalepZamani { get; set; }
     [MaxLength(HazirlikNotuAzamiUzunluk)]
     public string? HazirlikNotu { get; set; }
     [MaxLength(MuayeneNotuAzamiUzunluk)]
     public string? MuayeneNotu { get; set; }
     public DateTime? TamamlanmaZamani { get; set; }
+    public DateTime? OkunanHatirlatmaBaslangici { get; set; }
+    public List<RandevuBildirimi> Bildirimler { get; set; } = [];
+    public List<RandevuHazirlikMaddesi> HazirlikMaddeleri { get; set; } = [];
 
     public string DurumMetni => Durum switch
     {

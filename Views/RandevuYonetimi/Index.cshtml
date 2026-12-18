@@ -1,4 +1,4 @@
-@model IReadOnlyList<Randevu>
+@model IReadOnlyList<RandevuListeSatiri>
 @{
     ViewData["Title"] = "Randevu yönetimi";
     ViewData["RandevuYonetimi"] = true;
@@ -11,6 +11,9 @@
     }
     <div class="patient-header">
         <h1 id="randevu-yonetimi-baslik">Randevu yönetimi</h1>
+        <a class="card-action card-action--primary" asp-action="Takvim">
+            <span class="card-action-icon" aria-hidden="true">▦</span> Günlük takvimi aç
+        </a>
     </div>
     <partial name="_RandevuBildirimi" />
     @if (Model.Count == 0)

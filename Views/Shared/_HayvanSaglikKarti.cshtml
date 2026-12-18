@@ -1,0 +1,51 @@
+@using System.Globalization
+@model HayvanSaglikKarti
+@{
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+<section class="patient-panel saglik-karti" aria-labelledby="saglik-karti-baslik">
+    <div class="saglik-karti-ust">
+        @if (Model.FotografAdresi is { } fotograf)
+        {
+            <img class="saglik-karti-fotograf" src="@fotograf" width="104" height="104" alt="@Model.Hayvan.Ad">
+        }
+        else
+        {
+            <span class="saglik-karti-fotograf saglik-karti-simge" aria-hidden="true"><span class="paw-icon"></span></span>
+        }
+        <div>
+            <h2 id="saglik-karti-baslik">Sağlık kartı</h2>
+            <p>@Model.Hayvan.Ad · @Model.Hayvan.Tur · @Model.Hayvan.Irk</p>
+        </div>
+    </div>
+    <dl class="patient-facts saglik-karti-alanlar">
+        <div><dt>Bilinen alerjiler</dt><dd class="saglik-karti-not">@(string.IsNullOrWhiteSpace(Model.Hayvan.Alerjiler) ? "Belirtilmedi" : Model.Hayvan.Alerjiler)</dd></div>
+        <div><dt>Düzenli kullanılan ilaçlar</dt><dd class="saglik-karti-not">@(string.IsNullOrWhiteSpace(Model.Hayvan.DuzenliIlaclar) ? "Belirtilmedi" : Model.Hayvan.DuzenliIlaclar)</dd></div>
+        <div>
+            <dt>Son muayene</dt>
+            <dd>
+                @if (Model.SonMuayene is DateTime son)
+                {
+                    <time datetime="@son.ToString("s", CultureInfo.InvariantCulture)">@son.ToString("d MMMM yyyy HH:mm", turkce)</time>
+                }
+                else
+                {
+                    @:Muayene kaydı yok
+                }
+            </dd>
+        </div>
+        <div>
+            <dt>Yaklaşan aşı</dt>
+            <dd>
+                @if (Model.YaklasanDoz is { SonrakiDozTarihi: DateOnly tarih } doz)
+                {
+                    <span>@doz.Ad · <time datetime="@tarih.ToString("yyyy-MM-dd")">@tarih.ToString("d MMMM yyyy", turkce)</time></span>
+                }
+                else
+                {
+                    @:Yaklaşan doz kaydı yok
+                }
+            </dd>
+        </div>
+    </dl>
+</section>

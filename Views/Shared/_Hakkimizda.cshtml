@@ -1,0 +1,46 @@
+@{
+    var dostlar = new[]
+    {
+        (Tema: "kopek", Ad: "Köpekler", Baslik: "Her koku yeni bir keşif",
+            Aciklama: "Yürüyüş sırasında kokuları incelemek köpeklerin çevrelerini keşfetme yollarından biridir. Güvenli bir yerde durup koklamasına zaman tanıyabilirsin.",
+            Kaynak: "WSAVA", Baglanti: "https://wsava.org/wp-content/uploads/2025/05/Principles-of-Wellness-FINAL.pdf#page=14"),
+        (Tema: "kedi", Ad: "Kediler", Baslik: "Oyunla başlayan küçük bir av",
+            Aciklama: "Bir oyuncağı takip etmek ve sonunda yakalamak, kedilerin doğal avlanma davranışlarını oyunla sergilemesine fırsat verir. Olta oyuncağını sen hareket ettirerek oyuna katılabilirsin.",
+            Kaynak: "International Cat Care", Baglanti: "https://icatcare.org/resources/icatcare-kitten-booklet-2024.pdf#page=11"),
+        (Tema: "kus", Ad: "Kuşlar", Baslik: "Yiyeceğini aramak da bir uğraş",
+            Aciklama: "Uygun oyuncaklara gizlenmiş yemler evcil kuşlara yiyecek arama fırsatı verir. Farklı yüksekliklerdeki uygun tünekler de hareket etmeleri için alan sağlar.",
+            Kaynak: "Merck Veterinary Manual", Baglanti: "https://www.merckvetmanual.com/exotic-and-laboratory-animals/pet-birds/overview-of-pet-birds")
+    };
+}
+<section id="hakkimizda" class="klinik-hikaye" aria-labelledby="hakkimizda-baslik" data-klinik-hikaye tabindex="-1">
+    <header class="klinik-hikaye-giris">
+        <h2 id="hakkimizda-baslik" data-kaydirma-yazisi>Hakkımızda</h2>
+        <p data-kaydirma-yazisi>Pati Randevu, kliniğinle iletişimde kalmanı ve dostunun bakımını takip etmeni kolaylaştırır. Onu daha yakından tanımak için günlük alışkanlıklarına göz atalım.</p>
+    </header>
+
+    @foreach (var dost in dostlar)
+    {
+        <article class="klinik-bolum klinik-bolum--@dost.Tema">
+            <div class="klinik-patika" data-hayvan-yolu="@dost.Tema" aria-hidden="true">
+                <span class="klinik-patika-izi"><span class="paw-icon"></span><span class="paw-icon"></span><span class="paw-icon"></span></span>
+                <span class="klinik-hayvan">
+                    <span class="klinik-hayvan-figuru">
+                        <i class="hayvan-kuyruk"></i>
+                        <i class="hayvan-ayak arka uzak"></i><i class="hayvan-ayak on uzak"></i>
+                        <i class="hayvan-govde"></i>
+                        <i class="hayvan-ayak arka yakin"></i><i class="hayvan-ayak on yakin"></i>
+                        <i class="hayvan-bas"></i><i class="hayvan-kulak"></i><i class="hayvan-detay"></i>
+                    </span>
+                </span>
+            </div>
+            <div class="klinik-bolum-yazi" data-kaydirma-yazisi>
+                <p class="klinik-tur">@dost.Ad</p>
+                <div>
+                    <h3>@dost.Baslik</h3>
+                    <p>@dost.Aciklama</p>
+                    <a class="klinik-kaynak" href="@dost.Baglanti">@dost.Kaynak <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+        </article>
+    }
+</section>

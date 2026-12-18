@@ -1,0 +1,70 @@
+@using VeterinerKlinigi.Services
+@model Randevu
+@{
+    var uye = User.IsInRole("Üye");
+    var acik = Model.HazirlikNotuDuzenlenebilir(CalismaTakvimi.KlinikZamani);
+    var toplam = Model.HazirlikMaddeleri.Count;
+    var tamamlanan = Model.HazirlikMaddeleri.Count(m => m.Tamamlandi);
+}
+@if (acik || toplam > 0)
+{
+    <section class="patient-panel" aria-labelledby="hazirlik-listesi-baslik">
+        <div class="hazirlik-baslik">
+            <h2 id="hazirlik-listesi-baslik">Randevuya hazırlık listesi</h2>
+            @if (toplam > 0)
+            {
+                <span class="bildirim-rozeti">@tamamlanan / @toplam hazır</span>
+            }
+        </div>
+        @if (toplam == 0)
+        {
+            <p>Henüz hazırlık maddesi eklenmedi.</p>
+        }
+        else
+        {
+            <ul class="hazirlik-listesi">
+                @foreach (var madde in Model.HazirlikMaddeleri.OrderBy(m => m.Id))
+                {
+                    <li>
+                        @if (uye && acik)
+                        {
+                            <form asp-controller="Randevular" asp-action="HazirlikIsaretle" asp-route-id="@Model.Id" method="post">
+                                <input type="hidden" name="maddeId" value="@madde.Id">
+                                <button class="hazirlik-isareti" type="submit" name="tamamlandi" value="@(!madde.Tamamlandi ? "true" : "false")"
+                                        aria-pressed="@(madde.Tamamlandi ? "true" : "false")">
+                                    <span class="hazirlik-kutusu" aria-hidden="true">@(madde.Tamamlandi ? "✓" : "")</span>
+                                    <span>@madde.Metin</span>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="hazirlik-satiri">
+                                <span class="hazirlik-kutusu" aria-hidden="true">@(madde.Tamamlandi ? "✓" : "")</span>
+                                <span class="visually-hidden">@(madde.Tamamlandi ? "Hazır" : "Bekliyor")</span>
+                                <span>@madde.Metin</span>
+                                @if (!uye && acik)
+                                {
+                                    <form asp-controller="RandevuYonetimi" asp-action="HazirlikMaddesiSil" asp-route-id="@Model.Id" method="post">
+                                        <input type="hidden" name="maddeId" value="@madde.Id">
+                                        <button class="card-action card-action--danger" type="submit" aria-label="@madde.Metin maddesini kaldır">Kaldır</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (!uye && acik && toplam < RandevuHazirlikMaddesi.ListeSiniri)
+        {
+            <form asp-controller="RandevuYonetimi" asp-action="HazirlikMaddesiEkle" asp-route-id="@Model.Id" method="post"
+                  class="hazirlik-ekle">
+                <label for="hazirlik-maddesi">Yeni hazırlık maddesi</label>
+                <input id="hazirlik-maddesi" name="metin" maxlength="@RandevuHazirlikMaddesi.AzamiUzunluk"
+                       placeholder="Örn. Aşı karnesini getirin" required>
+                <button class="card-action card-action--primary" type="submit">Madde ekle</button>
+            </form>
+        }
+    </section>
+}

@@ -58,7 +58,11 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim, HastaTa
         if (hata != null) return new(id, hata);
 
         randevu.Durum = RandevuDurumu.Bekliyor;
-        if (!id.HasValue) db.Randevular.Add(randevu);
+        if (!id.HasValue)
+        {
+            randevu.TalepZamani = CalismaTakvimi.KlinikZamani;
+            db.Randevular.Add(randevu);
+        }
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return new(randevu.Id);
@@ -96,6 +100,7 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim, HastaTa
             baslangic, istek.EvcilHayvanId, randevu.Id == 0 ? null : randevu.Id);
         if (hata != null) return hata;
 
+        if (randevu.Baslangic != baslangic) randevu.OkunanHatirlatmaBaslangici = null;
         randevu.EvcilHayvanId = istek.EvcilHayvanId;
         randevu.HizmetId = hizmet.Id;
         randevu.VeterinerId = istek.VeterinerId;
@@ -158,6 +163,49 @@ public sealed class RandevuIslemleri(KlinikDb db, CalismaTakvimi takvim, HastaTa
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return new(id);
+    }
+
+    public IQueryable<Randevu> YaklasanRandevular(string uyeId, DateTime simdi) => UyeyeAit(uyeId)
+        .Where(r => (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi) && r.Baslangic > simdi);
+
+    public async Task<RandevuIslemSonucu> HazirlikMaddesiEkle(string kullaniciId, bool admin, int id, string? metin,
+        CancellationToken iptal)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(iptal);
+        var randevu = await Yonetilebilen(kullaniciId, admin).Include(r => r.HazirlikMaddeleri)
+            .SingleOrDefaultAsync(r => r.Id == id, iptal);
+        if (randevu == null) return new(null);
+        if (!randevu.HazirlikNotuDuzenlenebilir(CalismaTakvimi.KlinikZamani))
+            return new(id, "Hazırlık listesi randevu başlamadan düzenlenebilir.");
+
+        metin = metin?.Trim();
+        if (metin is not { Length: > 0 and <= RandevuHazirlikMaddesi.AzamiUzunluk })
+            return new(id, $"Hazırlık maddesini 1–{RandevuHazirlikMaddesi.AzamiUzunluk} karakter arasında yazın.");
+        if (randevu.HazirlikMaddeleri.Count >= RandevuHazirlikMaddesi.ListeSiniri)
+            return new(id, $"Bir randevuya en fazla {RandevuHazirlikMaddesi.ListeSiniri} hazırlık maddesi eklenebilir.");
+        if (randevu.HazirlikMaddeleri.Any(m => string.Equals(m.Metin, metin, StringComparison.OrdinalIgnoreCase)))
+            return new(id, "Bu hazırlık maddesi listede var.");
+
+        randevu.HazirlikMaddeleri.Add(new RandevuHazirlikMaddesi { Metin = metin });
+        await db.SaveChangesAsync(iptal);
+        await transaction.CommitAsync(iptal);
+        return new(id);
+    }
+
+    public Task<int> HazirlikMaddesiSil(string kullaniciId, bool admin, int id, int maddeId, CancellationToken iptal) =>
+        DuzenlenebilirHazirlikMaddeleri(Yonetilebilen(kullaniciId, admin), id, maddeId).ExecuteDeleteAsync(iptal);
+
+    public Task<int> HazirlikIsaretle(string uyeId, int id, int maddeId, bool tamamlandi, CancellationToken iptal) =>
+        DuzenlenebilirHazirlikMaddeleri(UyeyeAit(uyeId), id, maddeId)
+            .ExecuteUpdateAsync(ayar => ayar.SetProperty(m => m.Tamamlandi, tamamlandi), iptal);
+
+    private IQueryable<RandevuHazirlikMaddesi> DuzenlenebilirHazirlikMaddeleri(IQueryable<Randevu> randevular,
+        int id, int maddeId)
+    {
+        var simdi = CalismaTakvimi.KlinikZamani;
+        return db.RandevuHazirlikMaddeleri.Where(m => m.Id == maddeId && m.RandevuId == id &&
+            randevular.Any(r => r.Id == m.RandevuId && r.Baslangic > simdi &&
+                (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi)));
     }
 
     public async Task<RandevuIslemSonucu> Tamamla(string kullaniciId, bool admin, int id, string? muayeneNotu)

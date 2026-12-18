@@ -9,7 +9,7 @@ namespace VeterinerKlinigi.Controllers;
 
 [Authorize(Roles = "Admin,Veteriner"), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Controller
+public sealed class RandevuYonetimiController(RandevuIslemleri islemler, HastaTakibi takip) : Controller
 {
     private string KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     private bool Admin => User.IsInRole("Admin");
@@ -17,18 +17,47 @@ public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Contr
         .Include(r => r.EvcilHayvan).Include(r => r.Hizmet).Include(r => r.Veteriner);
 
     [HttpGet]
-    public async Task<IActionResult> Index() => View(await Randevular
-        .OrderBy(r => r.Durum).ThenBy(r => r.Baslangic).ThenBy(r => r.Id).ToListAsync());
+    public async Task<IActionResult> Index(CancellationToken iptal) => View(await Randevular
+        .OrderBy(r => r.Durum).ThenBy(r => r.Baslangic).ThenBy(r => r.Id)
+        .Select(r => new RandevuListeSatiri(r, r.EvcilHayvan.Sahip.Email)).ToListAsync(iptal));
 
     [HttpGet]
-    public async Task<IActionResult> Detay([FromRoute] int id)
+    public async Task<IActionResult> Takvim([FromQuery] DateOnly? tarih, CancellationToken iptal)
     {
-        var sonuc = await Randevular.Where(r => r.Id == id)
-            .Select(r => new { Randevu = r, SahipEposta = r.EvcilHayvan.Sahip.Email }).SingleOrDefaultAsync();
+        if (!ModelState.IsValid) return BadRequest();
+        var gun = tarih ?? CalismaTakvimi.Bugun;
+        var baslangic = gun.ToDateTime(TimeOnly.MinValue);
+        var bitis = gun.ToDateTime(TimeOnly.MaxValue);
+        var randevular = await Randevular.Where(r => r.Baslangic >= baslangic && r.Baslangic <= bitis &&
+                r.Durum != RandevuDurumu.Reddedildi)
+            .OrderBy(r => r.Baslangic).ThenBy(r => r.Id).ToListAsync(iptal);
+        return View(new HekimGunlukTakvimi(gun, randevular));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detay([FromRoute] int id, CancellationToken iptal)
+    {
+        var sonuc = await Randevular.Include(r => r.EvcilHayvan).ThenInclude(h => h.AsiKayitlari)
+            .Include(r => r.HazirlikMaddeleri).Include(r => r.Bildirimler).AsSplitQuery().Where(r => r.Id == id)
+            .Select(r => new { Randevu = r, SahipEposta = r.EvcilHayvan.Sahip.Email }).SingleOrDefaultAsync(iptal);
         if (sonuc == null) return NotFound();
 
-        ViewData["SahipEposta"] = sonuc.SahipEposta;
-        return View(sonuc.Randevu);
+        var hayvan = sonuc.Randevu.EvcilHayvan;
+        var sonMuayene = await islemler.MuayeneGecmisi(hayvan.SahipId, hayvan.Id)
+            .Select(m => (DateTime?)m.Tarih).FirstOrDefaultAsync(iptal);
+        var fotograf = await takip.FotografVar(hayvan.Id, iptal) ? Url.Action(nameof(Fotograf), new { id }) : null;
+        var kart = new HayvanSaglikKarti(hayvan, sonMuayene, HastaTakibi.TakvimHazirla(hayvan.AsiKayitlari).YaklasanDoz, fotograf);
+        return View(new RandevuYonetimDetayi(sonuc.Randevu, sonuc.SahipEposta, kart));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Fotograf([FromRoute] int id, CancellationToken iptal)
+    {
+        var hayvanlar = islemler.Yonetilebilen(KullaniciId, Admin).Where(r => r.Id == id).Select(r => r.EvcilHayvanId);
+        var fotograf = await takip.FotografiGetir(hayvanlar, iptal);
+        if (fotograf == null) return NotFound();
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(fotograf.Veri, fotograf.IcerikTuru);
     }
 
     [HttpGet, Authorize(Roles = "Admin")]
@@ -100,6 +129,25 @@ public sealed class RandevuYonetimiController(RandevuIslemleri islemler) : Contr
             : "Randevu öncesi hazırlık notu kaydedildi.";
 
         return RedirectToAction(nameof(Detay), new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> HazirlikMaddesiEkle([FromRoute] int id, [FromForm] string? metin, CancellationToken iptal)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var sonuc = await islemler.HazirlikMaddesiEkle(KullaniciId, Admin, id, metin, iptal);
+        if (sonuc.Bulunamadi) return NotFound();
+        if (sonuc.Hata != null) TempData["RandevuHatasi"] = sonuc.Hata;
+        else TempData["RandevuMesaji"] = "Hazırlık maddesi eklendi.";
+        return RedirectToAction(nameof(Detay), null, new { id }, sonuc.Hata == null ? "randevu-hazirlik" : null);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> HazirlikMaddesiSil([FromRoute] int id, [FromForm] int maddeId, CancellationToken iptal)
+    {
+        if (!ModelState.IsValid || maddeId <= 0) return BadRequest();
+        if (await islemler.HazirlikMaddesiSil(KullaniciId, Admin, id, maddeId, iptal) == 0) return NotFound();
+        return RedirectToAction(nameof(Detay), null, new { id }, "randevu-hazirlik");
     }
 
     [HttpPost]

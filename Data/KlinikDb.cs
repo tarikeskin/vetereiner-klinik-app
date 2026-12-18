@@ -12,9 +12,11 @@ public sealed class KlinikDb(DbContextOptions<KlinikDb> options) : IdentityDbCon
     public DbSet<Veteriner> Veterinerler => Set<Veteriner>();
     public DbSet<HizmetSaati> HizmetSaatleri => Set<HizmetSaati>();
     public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
+    public DbSet<EvcilHayvanFotografi> EvcilHayvanFotograflari => Set<EvcilHayvanFotografi>();
     public DbSet<AsiKaydi> AsiKayitlari => Set<AsiKaydi>();
     public DbSet<Randevu> Randevular => Set<Randevu>();
     public DbSet<RandevuBildirimi> RandevuBildirimleri => Set<RandevuBildirimi>();
+    public DbSet<RandevuHazirlikMaddesi> RandevuHazirlikMaddeleri => Set<RandevuHazirlikMaddesi>();
     public DbSet<ZiyaretPlani> ZiyaretPlanlari => Set<ZiyaretPlani>();
     public DbSet<McpErisimAnahtari> McpErisimAnahtarlari => Set<McpErisimAnahtari>();
 
@@ -41,8 +43,13 @@ public sealed class KlinikDb(DbContextOptions<KlinikDb> options) : IdentityDbCon
         builder.Entity<Randevu>().HasIndex(r => new { r.VeterinerId, r.Baslangic });
         builder.Entity<Randevu>().HasIndex(r => new { r.EvcilHayvanId, r.Baslangic });
         builder.Entity<RandevuBildirimi>().HasKey(bildirim => new { bildirim.RandevuId, bildirim.Durum });
-        builder.Entity<RandevuBildirimi>().HasOne(bildirim => bildirim.Randevu).WithMany()
+        builder.Entity<RandevuBildirimi>().HasOne(bildirim => bildirim.Randevu).WithMany(r => r.Bildirimler)
             .HasForeignKey(bildirim => bildirim.RandevuId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<RandevuHazirlikMaddesi>().HasOne(madde => madde.Randevu).WithMany(r => r.HazirlikMaddeleri)
+            .HasForeignKey(madde => madde.RandevuId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<EvcilHayvanFotografi>().HasKey(fotograf => fotograf.EvcilHayvanId);
+        builder.Entity<EvcilHayvanFotografi>().HasOne<EvcilHayvan>().WithOne()
+            .HasForeignKey<EvcilHayvanFotografi>(fotograf => fotograf.EvcilHayvanId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<EvcilHayvan>().HasOne(hayvan => hayvan.Sahip).WithMany()
             .HasForeignKey(hayvan => hayvan.SahipId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<AsiKaydi>().HasOne(kayit => kayit.EvcilHayvan).WithMany(hayvan => hayvan.AsiKayitlari)

@@ -47,6 +47,24 @@ if (planHizmeti) {
     });
 }
 
+const randevuFiltresi = document.querySelector("[data-randevu-hayvan-secimi]");
+if (randevuFiltresi) {
+    const hayvanSecimi = randevuFiltresi.elements.namedItem("evcilHayvanId");
+    const hayvanYuzu = randevuFiltresi.querySelector("[data-randevu-hayvan-yuzu]");
+
+    function secilenYuzuGoster() {
+        hayvanYuzu.dataset.randevuHayvanYuzu = hayvanSecimi.selectedOptions[0]?.dataset.hayvanYuzu ?? "diger";
+        const cizim = hayvanYuzu.querySelector(".randevu-hayvan-cizim");
+        cizim.replaceWith(cizim.cloneNode(true));
+    }
+
+    hayvanSecimi.addEventListener("change", secilenYuzuGoster);
+    window.addEventListener("pageshow", () => {
+        if (hayvanSecimi.selectedOptions[0]?.dataset.hayvanYuzu !== hayvanYuzu.dataset.randevuHayvanYuzu)
+            secilenYuzuGoster();
+    });
+}
+
 const asiFormu = document.querySelector("[data-asi-formu]");
 if (asiFormu) {
     const uygulama = asiFormu.elements.namedItem("Form.UygulamaTarihi");

@@ -1,46 +1,51 @@
 @using VeterinerKlinigi.Services
-@model Randevu
+@model RandevuYonetimDetayi
 @{
     ViewData["Title"] = "Randevu ayrıntıları";
     var admin = User.IsInRole("Admin");
-    var notEkliyor = Model.MuayeneNotuEklenebilir;
+    var randevu = Model.Randevu;
+    var notEkliyor = randevu.MuayeneNotuEklenebilir;
     var simdi = CalismaTakvimi.KlinikZamani;
 }
 
-<section class="section patient-area detail-view" aria-labelledby="randevu-yonetim-detay-baslik">
+<section class="section patient-area detail-view randevu-detay" aria-labelledby="randevu-yonetim-detay-baslik">
     <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Randevu yönetimi</a>
-    <div class="patient-header">
-        <div>
-            <h1 id="randevu-yonetim-detay-baslik">@Model.EvcilHayvan.Ad</h1>
-            <p>@ViewData["SahipEposta"]</p>
+    <header class="patient-panel randevu-detay-ust">
+        <div class="randevu-detay-kimlik">
+            <div class="randevu-detay-baslik">
+                <h1 id="randevu-yonetim-detay-baslik">@randevu.EvcilHayvan.Ad</h1>
+                <span class="randevu-durum randevu-durum-@randevu.Durum">@randevu.DurumMetni</span>
+            </div>
+            <p><bdi>@(Model.SahipEposta ?? "E-posta kaydı yok")</bdi></p>
         </div>
-        <span class="randevu-durum randevu-durum-@Model.Durum">@Model.DurumMetni</span>
-    </div>
-    <partial name="_RandevuBildirimi" />
-    <partial name="_RandevuBilgileri" model="Model" />
-
-    @if (admin)
-    {
-        <div class="card-actions randevu-yonetim-islemleri">
-            @if (Model.YonetimDuzenleyebilir)
-            {
-                <a class="card-action" asp-action="Duzenle" asp-route-id="@Model.Id">
-                    <span class="card-action-icon" aria-hidden="true">✎</span> Randevuyu düzenle
+        <partial name="_RandevuHayvanYuzu" model="randevu.EvcilHayvan.TurSimgesi" />
+        @if (admin)
+        {
+            <div class="card-actions randevu-detay-islemleri">
+                @if (randevu.YonetimDuzenleyebilir)
+                {
+                    <a class="card-action" asp-action="Duzenle" asp-route-id="@randevu.Id">
+                        <span class="card-action-icon" aria-hidden="true">✎</span> Randevuyu düzenle
+                    </a>
+                }
+                <a class="card-action card-action--danger" asp-action="Sil" asp-route-id="@randevu.Id">
+                    <span class="card-action-icon" aria-hidden="true">×</span> Randevuyu sil
                 </a>
-            }
-            <a class="card-action card-action--danger" asp-action="Sil" asp-route-id="@Model.Id">
-                <span class="card-action-icon" aria-hidden="true">×</span> Randevuyu sil
-            </a>
-        </div>
-    }
+            </div>
+        }
+    </header>
+    <partial name="_RandevuBildirimi" />
+    <partial name="_RandevuBilgileri" model="randevu" />
+    <partial name="_RandevuZamanCizelgesi" model="randevu" />
+    <partial name="_HayvanSaglikKarti" model="Model.SaglikKarti" />
 
-    @if (Model.HazirlikNotuDuzenlenebilir(simdi))
+    @if (randevu.HazirlikNotuDuzenlenebilir(simdi))
     {
-        <form asp-action="HazirlikNotu" asp-route-id="@Model.Id" method="post" class="patient-panel randevu-notu-formu" aria-labelledby="hazirlik-notu-baslik">
+        <form asp-action="HazirlikNotu" asp-route-id="@randevu.Id" method="post" class="patient-panel randevu-notu-formu" aria-labelledby="hazirlik-notu-baslik">
             <h2 id="hazirlik-notu-baslik">Randevu öncesi hazırlık notu</h2>
             <label for="hazirlikNotu">Randevuya gelmeden önce istenenler</label>
             <textarea id="hazirlikNotu" name="hazirlikNotu" rows="4" maxlength="@Randevu.HazirlikNotuAzamiUzunluk"
-                      aria-describedby="hazirlik-notu-bilgi">@Model.HazirlikNotu</textarea>
+                      aria-describedby="hazirlik-notu-bilgi">@randevu.HazirlikNotu</textarea>
             <small id="hazirlik-notu-bilgi">Üye bu notu randevu ayrıntılarında görür. Notu kaldırmak için alanı boş bırakıp kaydedin.</small>
             <button class="card-action card-action--primary" type="submit">
                 <span class="card-action-icon" aria-hidden="true">✓</span> Hazırlık notunu kaydet
@@ -49,27 +54,33 @@
     }
     else
     {
-        <partial name="_RandevuHazirlikNotu" model="Model" />
+        <partial name="_RandevuHazirlikNotu" model="randevu" />
     }
+    <div id="randevu-hazirlik" class="randevu-hazirlik" tabindex="-1">
+        <partial name="_RandevuHazirlikListesi" model="randevu" />
+    </div>
 
-    @if (Model.Durum == RandevuDurumu.Bekliyor)
+    @if (randevu.Durum == RandevuDurumu.Bekliyor)
     {
-        <form asp-action="Karar" asp-route-id="@Model.Id" method="post" class="card-actions">
-            @if (Model.Baslangic > simdi)
-            {
-                <button class="card-action card-action--primary" type="submit" name="onayla" value="true">
-                    <span class="card-action-icon" aria-hidden="true">✓</span> Onayla
+        <form asp-action="Karar" asp-route-id="@randevu.Id" method="post" class="patient-panel randevu-karar-formu" aria-labelledby="randevu-karar-baslik">
+            <h2 id="randevu-karar-baslik">Randevu kararı</h2>
+            <div class="card-actions">
+                @if (randevu.Baslangic > simdi)
+                {
+                    <button class="card-action card-action--primary" type="submit" name="onayla" value="true">
+                        <span class="card-action-icon" aria-hidden="true">✓</span> Onayla
+                    </button>
+                }
+                <button class="card-action card-action--danger" type="submit" name="onayla" value="false">
+                    <span class="card-action-icon" aria-hidden="true">×</span> Reddet
                 </button>
-            }
-            <button class="card-action card-action--danger" type="submit" name="onayla" value="false">
-                <span class="card-action-icon" aria-hidden="true">×</span> Reddet
-            </button>
+            </div>
         </form>
     }
-    else if (Model.Durum == RandevuDurumu.Onaylandi || notEkliyor)
+    else if (randevu.Durum == RandevuDurumu.Onaylandi || notEkliyor)
     {
         var notGerekli = !admin || notEkliyor;
-        <form asp-action="Tamamla" asp-route-id="@Model.Id" method="post" class="patient-panel randevu-notu-formu" aria-labelledby="muayene-form-baslik">
+        <form asp-action="Tamamla" asp-route-id="@randevu.Id" method="post" class="patient-panel randevu-notu-formu" aria-labelledby="muayene-form-baslik">
             <h2 id="muayene-form-baslik">@(notEkliyor ? "Muayene notu ekle" : "Randevuyu tamamla")</h2>
             <label for="muayeneNotu">@(notGerekli ? "Muayene notu" : "Muayene notu (isteğe bağlı)")</label>
             <textarea id="muayeneNotu" name="muayeneNotu" rows="5" maxlength="@Randevu.MuayeneNotuAzamiUzunluk"
@@ -82,8 +93,8 @@
             </button>
         </form>
     }
-    else if (Model.Durum == RandevuDurumu.Tamamlandi)
+    else if (randevu.Durum == RandevuDurumu.Tamamlandi)
     {
-        <partial name="_MuayeneNotu" model="Model" />
+        <partial name="_MuayeneNotu" model="randevu" />
     }
 </section>

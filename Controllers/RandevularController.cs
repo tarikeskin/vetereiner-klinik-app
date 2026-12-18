@@ -15,15 +15,25 @@ public sealed class RandevularController(RandevuIslemleri islemler) : Controller
     private IQueryable<Randevu> Randevularim => islemler.UyeyeAit(UyeId);
 
     [HttpGet]
-    public async Task<IActionResult> Index() => View(await Randevularim.AsNoTracking()
+    public async Task<IActionResult> Index(CancellationToken iptal) => View(await Randevularim.AsNoTracking()
         .Include(r => r.EvcilHayvan).Include(r => r.Hizmet).Include(r => r.Veteriner)
-        .OrderByDescending(r => r.Baslangic).ThenByDescending(r => r.Id).ToListAsync());
+        .OrderByDescending(r => r.Baslangic).ThenByDescending(r => r.Id)
+        .Select(r => new RandevuListeSatiri(r, null)).ToListAsync(iptal));
 
     [HttpGet]
     public async Task<IActionResult> Detay([FromRoute] int id)
     {
         var randevu = await RandevuBilgileri(id);
         return randevu == null ? NotFound() : View(randevu);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> HazirlikIsaretle([FromRoute] int id, [FromForm] int maddeId,
+        [FromForm] bool? tamamlandi, CancellationToken iptal)
+    {
+        if (!ModelState.IsValid || maddeId <= 0 || tamamlandi is null) return BadRequest();
+        if (await islemler.HazirlikIsaretle(UyeId, id, maddeId, tamamlandi.Value, iptal) == 0) return NotFound();
+        return RedirectToAction(nameof(Detay), null, new { id }, "randevu-hazirlik");
     }
 
     [HttpGet]
@@ -93,6 +103,7 @@ public sealed class RandevularController(RandevuIslemleri islemler) : Controller
 
     private Task<Randevu?> RandevuBilgileri(int id) => Randevularim.AsNoTracking()
         .Include(r => r.EvcilHayvan).Include(r => r.Hizmet).Include(r => r.Veteriner)
+        .Include(r => r.Bildirimler).Include(r => r.HazirlikMaddeleri).AsSplitQuery()
         .SingleOrDefaultAsync(r => r.Id == id);
 
     private IActionResult DetayaDon(int id, string hata)

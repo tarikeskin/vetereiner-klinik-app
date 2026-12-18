@@ -4,6 +4,8 @@
     ViewData["Title"] = Model.Hayvan.Ad;
     var hayvan = Model.Hayvan;
     var turkce = CultureInfo.GetCultureInfo("tr-TR");
+    var fotograf = Model.FotografVar ? Url.Action("Fotograf", new { id = hayvan.Id }) : null;
+    var saglikKarti = new HayvanSaglikKarti(hayvan, Model.Muayeneler.FirstOrDefault()?.Tarih, Model.Takvim.YaklasanDoz, fotograf);
 }
 
 <section class="section patient-area detail-view" aria-labelledby="hayvan-baslik">
@@ -27,6 +29,8 @@
     {
         <p class="notice" role="status">@mesaj</p>
     }
+
+    <partial name="_HayvanSaglikKarti" model="saglikKarti" />
 
     <dl class="patient-facts patient-panel">
         <div><dt>Tür</dt><dd>@hayvan.Tur</dd></div>

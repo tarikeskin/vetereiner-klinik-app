@@ -71,9 +71,9 @@
         }
     }
 
-    function randevuBaglantisi(yanit) {
+    function randevuBaglantisi(adres) {
         const baglanti = document.createElement('a');
-        baglanti.href = yanit.headers.get('Location');
+        baglanti.href = adres;
         baglanti.textContent = 'Randevuyu aç';
         baglanti.className = 'card-action card-action--primary';
         return baglanti;
@@ -105,7 +105,7 @@
                 const { yanit } = await jsonIstek(form.action, { method: 'POST', body: formVerisi });
                 form.remove();
                 mesajiEkle('Talebin Bekliyor durumunda kaydedildi.');
-                mesajlar.append(randevuBaglantisi(yanit));
+                mesajlar.append(randevuBaglantisi(yanit.headers.get('Location')));
             } catch (hata) {
                 mesajiEkle(hataMesaji(hata));
             } finally {
@@ -146,6 +146,7 @@
                 mesajlar.append(kaynakBaglantisi);
             }
             if (veri.randevu) sohbetRandevusunuGoster(veri.randevu);
+            if (veri.randevuDetayi) mesajlar.append(randevuBaglantisi(veri.randevuDetayi));
             if (veri.saglikKayitlari) {
                 const baglanti = document.createElement('a');
                 baglanti.href = veri.saglikKayitlari;
@@ -286,7 +287,7 @@
         istek(randevuFormu.action, { method: 'POST', body: formVerisi }, (_, yanit) => {
             secimiTemizle();
             durumYaz('Talebin onaya gönderildi.');
-            sonuc.append(randevuBaglantisi(yanit));
+            sonuc.append(randevuBaglantisi(yanit.headers.get('Location')));
         });
     });
 })();

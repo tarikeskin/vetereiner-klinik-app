@@ -41,6 +41,7 @@ builder.Services.AddScoped<HizmetKatalogu>();
 builder.Services.AddScoped<CalismaTakvimi>();
 builder.Services.AddScoped<HastaTakibi>();
 builder.Services.AddScoped<RandevuIslemleri>();
+builder.Services.AddScoped<KlinikHatirlatmalari>();
 builder.Services.AddScoped<RandevuRaporu>();
 builder.Services.AddScoped<McpErisimAnahtariIslemleri>();
 builder.Services.AddScoped<PatiAsistaniMcp>();

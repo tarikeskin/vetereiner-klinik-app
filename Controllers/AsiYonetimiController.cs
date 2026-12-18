@@ -74,6 +74,7 @@ public sealed class AsiYonetimiController(KlinikDb db) : Controller
 
         kayit.Ad = form.Ad.Trim();
         kayit.UygulamaTarihi = form.UygulamaTarihi!.Value;
+        if (kayit.SonrakiDozTarihi != form.SonrakiDozTarihi) kayit.OkunanHatirlatmaTarihi = null;
         kayit.SonrakiDozTarihi = form.SonrakiDozTarihi;
         if (!id.HasValue) db.AsiKayitlari.Add(kayit);
         await db.SaveChangesAsync();

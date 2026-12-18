@@ -12,7 +12,7 @@
             @foreach (var kayit in Model.Takvim.SonrakiDozlar)
             {
                 var tarih = kayit.SonrakiDozTarihi!.Value;
-                <li>
+                <li id="asi-doz-@kayit.Id" tabindex="-1">
                     <strong>@kayit.Ad</strong>
                     <time datetime="@tarih.ToString("yyyy-MM-dd")">@tarih.ToString("dd.MM.yyyy")</time>
                     @if (tarih == Model.Takvim.Bugun)

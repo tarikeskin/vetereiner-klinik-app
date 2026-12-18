@@ -2,16 +2,20 @@
 @model Randevu
 @{ ViewData["Title"] = "Randevu ayrıntıları"; }
 
-<section class="section patient-area detail-view" aria-labelledby="randevu-detay-baslik">
+<section class="section patient-area detail-view randevu-detay" aria-labelledby="randevu-detay-baslik">
     <a class="card-back" asp-action="Index"><span aria-hidden="true">←</span> Randevularım</a>
-    <div class="patient-header">
-        <div>
-            <h1 id="randevu-detay-baslik">@Model.EvcilHayvan.Ad</h1>
-            <p><span class="randevu-durum randevu-durum-@Model.Durum">@Model.DurumMetni</span></p>
+    <header class="patient-panel randevu-detay-ust">
+        <div class="randevu-detay-kimlik">
+            <div class="randevu-detay-baslik">
+                <h1 id="randevu-detay-baslik">@Model.EvcilHayvan.Ad</h1>
+                <span class="randevu-durum randevu-durum-@Model.Durum">@Model.DurumMetni</span>
+            </div>
+            <p>@Model.EvcilHayvan.Tur · @Model.EvcilHayvan.Irk</p>
         </div>
+        <partial name="_RandevuHayvanYuzu" model="Model.EvcilHayvan.TurSimgesi" />
         @if (Model.UyeDuzenleyebilir(CalismaTakvimi.KlinikZamani))
         {
-            <div class="patient-actions">
+            <div class="card-actions randevu-detay-islemleri">
                 <a class="card-action card-action--primary" asp-action="Duzenle" asp-route-id="@Model.Id">
                     <span class="card-action-icon" aria-hidden="true">✎</span> Talebi düzenle
                 </a>
@@ -20,10 +24,14 @@
                 </a>
             </div>
         }
-    </div>
+    </header>
     <partial name="_RandevuBildirimi" />
     <partial name="_RandevuBilgileri" model="Model" />
-    <partial name="_RandevuHazirlikNotu" model="Model" />
+    <partial name="_RandevuZamanCizelgesi" model="Model" />
+    <div id="randevu-hazirlik" class="randevu-hazirlik" tabindex="-1">
+        <partial name="_RandevuHazirlikNotu" model="Model" />
+        <partial name="_RandevuHazirlikListesi" model="Model" />
+    </div>
     @if (Model.Durum == RandevuDurumu.Tamamlandi)
     {
         <partial name="_MuayeneNotu" model="Model" />
